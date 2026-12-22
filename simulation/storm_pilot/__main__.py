@@ -2,12 +2,14 @@
 
 import argparse
 
+from storm_pilot.flights.measure import EASY, MEDIUM, TIGHT, measure_pilot
 from storm_pilot.flights.record import record
 from storm_pilot.flights.save import save_flight
+from storm_pilot.pilots.rules import follow_rules
 from storm_pilot.pilots.straight import straight_ahead
 from storm_pilot.world.course import TIGHTEST_GAP, WIDEST_GAP, build_course
 
-PILOTS = {"straight": straight_ahead}
+PILOTS = {"straight": straight_ahead, "rules": follow_rules}
 
 
 def fly(arguments) -> None:
@@ -23,6 +25,13 @@ def fly(arguments) -> None:
     print(f"Saved {folder}")
 
 
+def measure(arguments) -> None:
+    print(f"{arguments.pilot} on {arguments.courses} courses per line that nobody trained on:")
+    for name, gap in [("easy", EASY), ("medium", MEDIUM), ("tight", TIGHT)]:
+        score = measure_pilot(PILOTS[arguments.pilot], gap, arguments.courses)
+        print(f"  {name:6} {gap} m gaps: {score.finished:4.0%} finished, {score.rooms:.1f} of 10 rooms on average")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="storm_pilot")
     commands = parser.add_subparsers(required=True)
@@ -33,6 +42,11 @@ def main() -> None:
     command.add_argument("--gap", type=float, default=2.5, help=f"metres, {WIDEST_GAP} is easy, {TIGHTEST_GAP} is hard")
     command.add_argument("--name", help="folder in runs/ for this flight")
     command.set_defaults(run=fly)
+
+    command = commands.add_parser("measure", help="count how often a pilot finishes")
+    command.add_argument("--pilot", choices=PILOTS, default="rules")
+    command.add_argument("--courses", type=int, default=200)
+    command.set_defaults(run=measure)
 
     arguments = parser.parse_args()
     arguments.run(arguments)

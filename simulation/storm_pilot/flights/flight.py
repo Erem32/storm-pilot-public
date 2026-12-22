@@ -15,7 +15,7 @@ from storm_pilot.world.drone import START, STEPS_PER_SECOND, drones_at_start, mo
 
 MOMENTS_PER_SECOND = 15
 STEPS_PER_MOMENT = STEPS_PER_SECOND // MOMENTS_PER_SECOND
-TIME_LIMIT = 30 * MOMENTS_PER_SECOND  # moments
+TIME_LIMIT = 40 * MOMENTS_PER_SECOND  # moments
 
 FLYING, FINISHED, CRASHED, STUCK, TOO_SLOW = range(5)
 ENDINGS = ["flying", "finished", "crashed", "stuck", "too slow"]

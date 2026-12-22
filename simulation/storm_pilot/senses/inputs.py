@@ -30,6 +30,12 @@ def all_inputs(drones: Drones, lasers: np.ndarray) -> np.ndarray:
     )
 
 
+def split_inputs(inputs: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """The way back, for pilots that want metres: lasers, velocity, distance to the middle, which way is up."""
+    lasers, velocity, middle, up = np.split(inputs, [LASERS, LASERS + 3, LASERS + 5], axis=1)
+    return lasers * RANGE, velocity * USUAL_SPEED, middle * (WIDTH / 2), up
+
+
 def for_people(drones: Drones) -> np.ndarray:
     """What it feels, in units people know: speed forward, left and up in m/s, lean in degrees, metres left, height."""
     top = rotate(drones.rotation, np.broadcast_to(UP, drones.position.shape))
