@@ -13,7 +13,7 @@ You need Python 3.12 or newer and Node 22 or newer.
 cd simulation
 py -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\python -m storm_pilot hello
+.venv\Scripts\python -m storm_pilot fly
 ```
 
 In a second terminal:

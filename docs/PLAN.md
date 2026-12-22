@@ -3,7 +3,7 @@
 500 simulated 3D drones learn to fly through an obstacle course. They see with lasers, crash into walls, and get better
 every generation. All of it can be watched in 3D from the first day, and later on a public page.
 
-**Now:** goal 1.2, the corridor. Finished goals have a page in [goals](goals).
+**Now:** goal 1.3, the drone model. Finished goals have a page in [goals](goals).
 
 How the course, the inputs and the learning work is in [DESIGN.md](DESIGN.md). What the finished page should look like:
 

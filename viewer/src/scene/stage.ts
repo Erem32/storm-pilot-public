@@ -1,4 +1,4 @@
-/** The empty 3D stage: camera, light and floor. */
+/** The empty 3D stage: camera and light. */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -13,13 +13,15 @@ export function createStage(canvas: HTMLCanvasElement) {
   scene.background = new THREE.Color('#140a0b');
   scene.add(new THREE.HemisphereLight('#f3e8e3', '#3d2226', 2));
 
-  const floor = new THREE.GridHelper(40, 40, '#e5383b', '#3d2226');
-  floor.rotation.x = Math.PI / 2; // the grid is made for "y is up"
-  scene.add(floor);
+  const sun = new THREE.DirectionalLight('#ffffff', 1.5);
+  sun.position.set(-3, -4, 8);
+  scene.add(sun);
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
-  camera.position.set(-8, -8, 6);
+  camera.position.set(-9, -7, 7);
   const controls = new OrbitControls(camera, canvas);
+  controls.target.set(8, 0, 1.5);
+  controls.maxPolarAngle = Math.PI * 0.48; // never below the floor
 
   function fitWindow() {
     renderer.setSize(window.innerWidth, window.innerHeight, false);

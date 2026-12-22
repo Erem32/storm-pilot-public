@@ -1,15 +1,19 @@
 /** The viewer starts here. It only draws what Python wrote into runs/. */
+import { listFlights, loadFlight } from './playback/flight';
+import { drawCorridor } from './scene/corridor';
 import { createStage } from './scene/stage';
 
 const stage = createStage(document.querySelector<HTMLCanvasElement>('#stage')!);
 const message = document.querySelector<HTMLParagraphElement>('#message')!;
 
-const answer = await fetch('/runs/hello.json');
-if (answer.ok) {
-  const hello: { written_at: string } = await answer.json();
-  message.textContent = `Python wrote this at ${hello.written_at}`;
+const names = await listFlights();
+if (names.length === 0) {
+  message.textContent = 'No flights yet. Run: python -m storm_pilot fly';
 } else {
-  message.textContent = 'No file yet. Run: python -m storm_pilot hello';
+  const flight = await loadFlight(names[0]);
+  const { length, width, height } = flight.corridor;
+  stage.scene.add(drawCorridor(flight.corridor));
+  message.textContent = `Corridor: ${width} m wide, ${height} m high, ${length} m long`;
 }
 
 stage.start();
