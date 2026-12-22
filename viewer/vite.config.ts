@@ -1,5 +1,6 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
+import { pipeline } from 'node:stream';
 import { defineConfig, type Plugin } from 'vite';
 import { filmServer } from './film-server';
 
@@ -20,7 +21,8 @@ function serveRuns(): Plugin {
           return;
         }
         response.setHeader('Cache-Control', 'no-store');
-        createReadStream(file).pipe(response);
+        // Unlike pipe, pipeline also closes the file when the browser cancels. An open file would block the training.
+        pipeline(createReadStream(file), response, () => {});
       });
     },
   };

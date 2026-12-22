@@ -13,6 +13,7 @@ from storm_pilot.pilots.straight import straight_ahead
 from storm_pilot.senses.lasers import NORMAL, SIGHTS
 from storm_pilot.training.compare import compare_sights
 from storm_pilot.training.run import Settings, load_best, train
+from storm_pilot.website import publish
 from storm_pilot.world.course import TIGHTEST_GAP, WIDEST_GAP, build_course
 
 PILOTS = ["straight", "rules", "brain"]
@@ -98,6 +99,10 @@ def main() -> None:
     command.set_defaults(
         run=lambda arguments: compare_sights(arguments.seeds, arguments.generations, arguments.processes)
     )
+
+    command = commands.add_parser("publish", help="copy a finished training run to the public page")
+    command.add_argument("name")
+    command.set_defaults(run=lambda arguments: publish(arguments.name))
 
     arguments = parser.parse_args()
     arguments.run(arguments)

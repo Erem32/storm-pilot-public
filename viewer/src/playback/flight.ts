@@ -1,4 +1,5 @@
 /** Loads a flight that Python saved in runs/. */
+import { unpack, type PackedArray } from './unpack';
 
 export interface Corridor {
   length: number;
@@ -34,7 +35,7 @@ interface Header {
   results: Result[]; // one for every drone
   watched: { number: number; label: string }[]; // the drones you can look inside
   lasers: { range: number; directions: [number, number, number][]; blindfolded: boolean };
-  arrays: { name: string; shape: number[] }[];
+  arrays: PackedArray[];
 }
 
 /** The numbers of all drones at all moments, one after the other: moment 0 of every drone, then moment 1, and so on. */
@@ -78,19 +79,11 @@ export function flightName(entry: Entry, generation?: number): string {
 export async function loadFlight(name: string): Promise<Flight> {
   const [headerAnswer, numbersAnswer] = await Promise.all([
     fetch(`/runs/${name}/flight.json`),
-    fetch(`/runs/${name}/flight.bin`),
+    fetch(`/runs/${name}/flight.pack`),
   ]);
   if (!headerAnswer.ok || !numbersAnswer.ok) throw new Error(`The flight "${name}" could not be loaded`);
   const header: Header = await headerAnswer.json();
-  const numbers = new Float32Array(await numbersAnswer.arrayBuffer());
-
-  const arrays: Record<string, Float32Array> = {};
-  let start = 0;
-  for (const { name, shape } of header.arrays) {
-    const size = shape.reduce((a, b) => a * b, 1);
-    arrays[name] = numbers.subarray(start, start + size);
-    start += size;
-  }
+  const arrays = await unpack(numbersAnswer, header.arrays);
   const [moments, drones] = header.arrays[0].shape;
   return {
     ...header,

@@ -25,6 +25,7 @@ let world: World | undefined;
 
 /** Replaces everything on the stage with another flight. */
 async function open(name: string) {
+  flight = undefined; // nothing is drawn while it loads. If that fails, the error stays on the screen
   const next = await loadFlight(name);
 
   world?.remove();

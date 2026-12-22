@@ -8,3 +8,4 @@ dist/
 
 # Results on this PC
 runs/
+viewer/public/data/
