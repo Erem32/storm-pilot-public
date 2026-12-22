@@ -47,12 +47,12 @@ def drones_at_start(count: int) -> Drones:
 
 
 def spread_out(count: int) -> np.ndarray:
-    """Different places for a swarm to start: all equally far, but anywhere from wall to wall. Always the same places."""
+    """Different places for a swarm to start: anywhere in the first room, which is empty. Always the same places."""
     random = np.random.default_rng(count)
     away = 3 * RADIUS  # from the walls, the floor and the ceiling
     return np.column_stack(
         [
-            np.full(count, START[0]),
+            random.uniform(away, corridor.ROOM_LENGTH - away, count),
             random.uniform(-corridor.WIDTH / 2 + away, corridor.WIDTH / 2 - away, count),
             random.uniform(away, corridor.HEIGHT - away, count),
         ]

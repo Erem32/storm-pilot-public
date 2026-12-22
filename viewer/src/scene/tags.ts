@@ -17,8 +17,11 @@ export function drawTags(flight: Flight, positionOf: (drone: number, moment: num
     return tag;
   });
 
+  const object = new THREE.Group();
+  tags.forEach((tag) => object.add(tag));
+
   return {
-    object: new THREE.Group().add(...tags),
+    object,
     show(moment: number, chosen: number) {
       tags.forEach((tag, place) => {
         const { number } = named[place];

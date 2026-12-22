@@ -33,7 +33,7 @@ async function filmShot(shot: Shot) {
 
     const image = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.95));
     await send('picture', image!);
-    if (picture % 30 === 0) status.textContent = `${shot.title}: ${(picture / PICTURES_PER_SECOND).toFixed(0)} s`;
+    if (picture % 30 === 0) status.textContent = `${shot.flight}: ${(picture / PICTURES_PER_SECOND).toFixed(0)} s`;
   }
   world.remove();
 }

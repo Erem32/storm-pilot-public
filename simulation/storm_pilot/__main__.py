@@ -146,10 +146,10 @@ def main() -> None:
 
     command = commands.add_parser("train-champion", help="the best drone we can train, on the graphics card")
     command.add_argument("name", help="where to save it, in runs/")
-    command.add_argument("--rounds", type=int, default=600)
+    command.add_argument("--rounds", type=int, default=900)
     command.add_argument("--seed", type=int, default=1)
     command.add_argument("--wind", type=float, default=STORM, help="metres per second on average, at the hardest")
-    command.add_argument("--cells", type=int, default=128, help="in each of the two layers")
+    command.add_argument("--cells", type=int, default=256, help="in each of the two layers")
     command.add_argument("--drones", type=int, default=32_768, help="how many fly at once")
     command.add_argument("--device", default="cuda", help="cpu also works, but is far too slow for a real training")
     command.set_defaults(run=train_the_champion)

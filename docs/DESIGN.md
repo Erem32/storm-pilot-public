@@ -60,6 +60,8 @@ second, while the physics runs 60 times per second.
 4. Copy the best 10 unchanged. Make the other 490 from the best 40, with small random changes.
 5. Repeat with new courses, so nobody learns one course by heart.
 
+This is the first way to learn. The second one, PPO, came in phase 6, and the best drone was trained with it.
+
 **The difficulty ladder:** the course starts easy. When the best 40 drones finish more than 60% of their flights, the gaps
 get a little smaller. Every generation still mixes easy and hard courses, for the reason below.
 
@@ -83,13 +85,30 @@ What that means for the design:
    them. With easy and hard courses mixed, the result was more even, but worse at medium gaps (62% against 82%). Finding a
    better mix is part of goal 2.7.
 3. **Pillars are the weak spot.** The mixed pilot failed at about 15% of the pillar rooms, even with wide gaps, and at almost
-   no bars or half walls. Pillars are only 0.5 m wide, so they probably slip between two of our lasers. That isn't proven
-   yet. Trying more lasers is part of goal 2.8.
+   no bars or half walls. Pillars are only 0.5 m wide, so they probably slip between two of our lasers. Goal 7.2 later
+   proved it.
 4. **Never average brains.** One test averaged the ten best brains and got one that couldn't fly. We pick one real brain,
    using separate checking courses.
 5. **Learning now takes minutes, not seconds.** Lasers and walls make the simulation several times slower than open air.
 6. **The hand-written pilot needs real work.** A quick one finished 49% of the wide courses and none of the tight ones.
    Beating a bad opponent proves nothing, so goal 1.9 builds a proper one.
+
+## The champion
+
+Everything above is kept simple and equal, so that evolution, PPO and the rules can be compared. The champion has only one
+job: to get through. So it is different in five ways, and each one has a measured reason in
+[7.1](goals/7.1-what-is-possible.md) and [7.2](goals/7.2-why-it-fails.md):
+
+| | The others | The champion |
+|---|---|---|
+| **Lasers** | 17 | 93, close together in the middle |
+| **The wind** | It only notices that it drifts | It feels how hard the air pushes, but still isn't told the wind |
+| **Brain** | 8 cells | 512 cells in two layers |
+| **Reward** | Rooms | Rooms, and a crash costs two rooms |
+| **Practice** | On the processor | On the graphics card, 32,768 drones at once |
+
+That is why it isn't fair to say "the champion's method is better than evolution". It has better eyes, a bigger brain and far
+more practice.
 
 ## A fair comparison
 

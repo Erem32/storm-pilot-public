@@ -42,11 +42,11 @@ ENOUGH_FLIGHTS = 3000  # before we believe the number
 class ChampionSettings:
     name: str
     seed: int = 1
-    rounds: int = 600
+    rounds: int = 900
     drones: int = 32_768
     moments: int = 32  # how long all drones fly before the brain learns again
     courses: int = 40_000
-    layers: tuple[int, ...] = (128, 128)  # cells
+    layers: tuple[int, ...] = (256, 256)  # cells
     speed: float = 1e-3  # how big a learning step is, at the start
     wind: float = STORM
     sight: str = "champion"

@@ -13,22 +13,25 @@ export function drawCaptions(paint: CanvasRenderingContext2D, shot: Shot, flight
     paint.fillText(text, x, y);
   };
 
-  const shade = paint.createLinearGradient(0, height - 320, 0, height);
-  shade.addColorStop(0, 'rgb(20 10 11 / 0%)');
-  shade.addColorStop(1, 'rgb(20 10 11 / 90%)');
-  paint.fillStyle = shade;
-  paint.fillRect(0, height - 320, width, 320);
+  if (shot.caption) {
+    const shade = paint.createLinearGradient(0, height - 320, 0, height);
+    shade.addColorStop(0, 'rgb(20 10 11 / 0%)');
+    shade.addColorStop(1, 'rgb(20 10 11 / 90%)');
+    paint.fillStyle = shade;
+    paint.fillRect(0, height - 320, width, 320);
 
-  const willFinish = flight.results.filter(({ ending }) => ending === 'finished').length;
-  write(shot.title, 80, height - 172, 72, '#f3e8e3', 700);
-  write(shot.text, 80, height - 116, 34, '#dccac4');
-  write(`${willFinish} of ${flight.drones} reach the end of this course.`, 80, height - 64, 34, '#ffc14d', 600);
+    const willFinish = flight.results.filter(({ ending }) => ending === 'finished').length;
+    write(shot.caption.title, 80, height - 172, 72, '#f3e8e3', 700);
+    write(shot.caption.text, 80, height - 116, 34, '#dccac4');
+    write(`${willFinish} of ${flight.drones} reach the end of this course.`, 80, height - 64, 34, '#ffc14d', 600);
+  }
   if (shot.speed) write(`${shot.speed}× speed`, width - 230, height - 64, 34, '#dccac4');
 
   const flying = flight.results.filter((result) => moment < result.moment).length;
   const finished = flight.results.filter((result) => result.ending === 'finished' && moment >= result.moment).length;
-  write(`Flying: ${flying} of ${flight.drones}`, 80, 100, 44, '#f3e8e3', 600);
-  if (finished > 0) write(`Finished: ${finished}`, 80, 154, 36, '#8fd19e', 600);
+  const size = shot.caption ? 44 : 72;
+  write(`Flying: ${flying} of ${flight.drones}`, 80, 56 + size, size, '#f3e8e3', 600);
+  if (finished > 0) write(`Finished: ${finished}`, 80, 66 + 2 * size, size, '#8fd19e', 600);
 
   drawSight(paint, flight, watched, Math.min(Math.floor(moment), flight.results[flight.watched[watched].number].moment));
 }
