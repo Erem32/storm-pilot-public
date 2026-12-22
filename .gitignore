@@ -1,0 +1,10 @@
+# Installed packages and caches
+.venv/
+node_modules/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+dist/
+
+# Results on this PC
+runs/
