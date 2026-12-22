@@ -1,0 +1,45 @@
+:root {
+  --ink: #140a0b;
+  --panel: #1d1012;
+  --line: #3d2226;
+  --text: #f3e8e3;
+  --muted: #b09592;
+  --signal: #e5383b;
+  --good: #8fd19e;
+  font-family: Archivo, system-ui, sans-serif;
+  color: var(--text);
+  background: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+}
+
+header {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  pointer-events: none;
+}
+
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+header p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}

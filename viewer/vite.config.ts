@@ -1,0 +1,28 @@
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
+
+const RUNS = resolve(import.meta.dirname, '../runs');
+
+/** Lets the browser read the files that Python wrote, under the address /runs/. */
+function serveRuns(): Plugin {
+  return {
+    name: 'serve-runs',
+    configureServer(server) {
+      server.middlewares.use('/runs', (request, response) => {
+        const address = new URL(request.url ?? '/', 'http://localhost');
+        const file = resolve(RUNS, '.' + decodeURIComponent(address.pathname));
+        const allowed = file.startsWith(RUNS + sep) && existsSync(file) && statSync(file).isFile();
+        if (!allowed) {
+          response.statusCode = 404;
+          response.end();
+          return;
+        }
+        response.setHeader('Cache-Control', 'no-store');
+        createReadStream(file).pipe(response);
+      });
+    },
+  };
+}
+
+export default defineConfig({ plugins: [serveRuns()] });
