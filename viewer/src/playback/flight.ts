@@ -50,10 +50,29 @@ export interface Flight extends Header {
   wish: Float32Array; // 3 numbers: how fast it wants to go forward, left, up in m/s
 }
 
-/** The names of all saved flights, the newest first. */
-export async function listFlights(): Promise<string[]> {
+/** Something you can choose to watch: one flight, or a training run with a flight for some of its generations. */
+export interface Entry {
+  name: string;
+  generations: number[]; // empty for a single flight
+}
+
+/** Everything in runs/, the newest first. A training run is saved as <run>/generation-0001 and so on. */
+export async function listEntries(): Promise<Entry[]> {
   const answer = await fetch('/runs/index.json');
-  return answer.ok ? (await answer.json()).flights : [];
+  const names: string[] = answer.ok ? (await answer.json()).flights : [];
+  const entries = new Map<string, Entry>();
+  for (const name of names) {
+    const [run, generation] = name.split('/generation-');
+    const entry = entries.get(run) ?? { name: run, generations: [] };
+    if (generation) entry.generations.push(Number(generation));
+    entries.set(run, entry);
+  }
+  for (const entry of entries.values()) entry.generations.sort((a, b) => a - b);
+  return [...entries.values()];
+}
+
+export function flightName(entry: Entry, generation?: number): string {
+  return generation ? `${entry.name}/generation-${String(generation).padStart(4, '0')}` : entry.name;
 }
 
 export async function loadFlight(name: string): Promise<Flight> {

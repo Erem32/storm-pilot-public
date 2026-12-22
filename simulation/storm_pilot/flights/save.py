@@ -14,14 +14,14 @@ RUNS = Path(__file__).resolve().parents[3] / "runs"
 
 
 def save_flight(name: str, header: dict, arrays: dict[str, np.ndarray], runs: Path = RUNS) -> Path:
-    """Saves one flight in runs/<name>/ and adds it to the list the viewer reads."""
+    """Saves one flight in runs/<name>/. Call update_list afterwards, so the viewer finds it."""
     folder = runs / name
     folder.mkdir(parents=True, exist_ok=True)
 
     (folder / "flight.bin").write_bytes(b"".join(array.astype("<f4").tobytes() for array in arrays.values()))
     shapes = [{"name": key, "shape": array.shape} for key, array in arrays.items()]
+    # The header comes last. As soon as it exists, the flight is complete.
     _write(folder / "flight.json", {"name": name, **header, "arrays": shapes})
-    update_list(runs)
     return folder
 
 
@@ -32,4 +32,7 @@ def update_list(runs: Path = RUNS) -> None:
 
 
 def _write(path: Path, content: dict) -> None:
-    path.write_text(json.dumps(content), encoding="utf-8")
+    """Writes to a second file and renames it, so nobody ever reads half a file."""
+    unfinished = path.with_suffix(".unfinished")
+    unfinished.write_text(json.dumps(content), encoding="utf-8")
+    unfinished.replace(path)

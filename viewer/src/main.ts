@@ -5,7 +5,8 @@ import { createWatchedButtons } from './panel/watched';
 import { createRanking } from './panel/ranking';
 import { createClock } from './playback/clock';
 import { describe } from './playback/describe';
-import { listFlights, loadFlight, type Flight } from './playback/flight';
+import { loadFlight, type Flight } from './playback/flight';
+import { createPicker } from './playback/picker';
 import { drawCorridor } from './scene/corridor';
 import { drawDrones } from './scene/drones';
 import { drawLasers } from './scene/lasers';
@@ -15,7 +16,6 @@ import { createStage } from './scene/stage';
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
 const message = element('message');
 const alive = element('alive');
-const picker = element<HTMLSelectElement>('flight');
 
 const stage = createStage(element<HTMLCanvasElement>('stage'));
 const clock = createClock();
@@ -73,8 +73,5 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 stage.start(draw);
-const names = await listFlights();
-picker.replaceChildren(...names.map((name) => new Option(name)));
-picker.addEventListener('change', () => open(picker.value));
-if (names.length > 0) await open(names[0]);
-else message.textContent = 'No flights yet. Run: python -m storm_pilot fly';
+const found = await createPicker(open, clock.finished).start();
+if (!found) message.textContent = 'No flights yet. Run: python -m storm_pilot train first';

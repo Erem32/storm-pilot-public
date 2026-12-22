@@ -43,6 +43,7 @@ export function createClock() {
       slider.max = String(last);
       setPlaying(last > 0);
     },
+    finished: () => last > 0 && moment >= last,
     /** Moves the time forward and returns the moment to draw. 2.5 is halfway between moment 2 and 3. */
     tick(seconds: number): number {
       if (playing) moment = Math.min(last, moment + seconds * momentsPerSecond * Number(speed.value));

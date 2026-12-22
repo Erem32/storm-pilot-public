@@ -249,3 +249,22 @@ button[aria-pressed='true'] {
 #ranking li.chosen {
   color: #ffc14d;
 }
+
+#generations {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+#generations button {
+  min-width: 40px;
+  padding: 4px 8px;
+}
+
+#generations:empty,
+[hidden] {
+  display: none !important;
+}

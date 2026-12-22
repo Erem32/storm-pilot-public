@@ -2,7 +2,7 @@ import json
 
 import numpy as np
 
-from storm_pilot.flights.save import save_flight
+from storm_pilot.flights.save import save_flight, update_list
 
 
 def read(path):
@@ -23,4 +23,5 @@ def test_a_saved_flight_can_be_read_again(tmp_path):
 def test_every_flight_is_in_the_list(tmp_path):
     save_flight("first", {}, {}, tmp_path)
     save_flight("training/generation-1", {}, {}, tmp_path)
+    update_list(tmp_path)
     assert sorted(read(tmp_path / "index.json")["flights"]) == ["first", "training/generation-1"]

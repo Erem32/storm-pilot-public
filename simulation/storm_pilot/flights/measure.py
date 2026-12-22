@@ -10,10 +10,11 @@ from storm_pilot.world.course import build_course
 
 EASY, MEDIUM, TIGHT = 3.2, 2.5, 1.8  # metres
 
-# Three separate sets of courses, so nobody is ever tested on a course they practised.
-TRAINING = 0  # seeds from 0 on
+# Separate sets of courses, so nobody is ever tested on a course they practised.
+TRAINING = 0  # seeds from 0 to 899,999
 CHECKING = 1_000_000  # for comparing versions while we work
 FINAL = 2_000_000  # only once, at the very end
+SHOW = 3_000_000  # the course you watch in the viewer
 
 
 @dataclass

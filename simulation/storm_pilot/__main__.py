@@ -6,10 +6,11 @@ import numpy as np
 
 from storm_pilot.flights.measure import EASY, MEDIUM, TIGHT, measure_pilot
 from storm_pilot.flights.record import record
-from storm_pilot.flights.save import save_flight
+from storm_pilot.flights.save import save_flight, update_list
 from storm_pilot.pilots.brain import BrainPilot, random_brains
 from storm_pilot.pilots.rules import follow_rules
 from storm_pilot.pilots.straight import straight_ahead
+from storm_pilot.training.run import Settings, train
 from storm_pilot.world.course import TIGHTEST_GAP, WIDEST_GAP, build_course
 
 PILOTS = ["straight", "rules", "brain"]
@@ -29,6 +30,7 @@ def fly(arguments) -> None:
     who = f"brain{arguments.brain}" if arguments.pilot == "brain" else arguments.pilot
     name = arguments.name or f"{who}-{arguments.seed}"
     folder = save_flight(name, {"pilot": arguments.pilot, **header}, arrays)
+    update_list()
 
     for drone in header["watched"]:
         result = header["results"][drone["number"]]
@@ -43,6 +45,10 @@ def measure(arguments) -> None:
     for name, gap in [("easy", EASY), ("medium", MEDIUM), ("tight", TIGHT)]:
         score = measure_pilot(get_pilot(arguments), gap, arguments.courses)
         print(f"  {name:6} {gap} m gaps: {score.finished:4.0%} finished, {score.rooms:.1f} of 10 rooms on average")
+
+
+def _settings(arguments) -> Settings:
+    return Settings(**{name: value for name, value in vars(arguments).items() if name != "run"})
 
 
 def main() -> None:
@@ -62,6 +68,14 @@ def main() -> None:
     command.add_argument("--pilot", choices=["straight", "rules"], default="rules")
     command.add_argument("--courses", type=int, default=200)
     command.set_defaults(run=measure)
+
+    command = commands.add_parser("train", help="let 500 brains learn")
+    command.add_argument("name", help="folder in runs/ for this training run")
+    command.add_argument("--generations", type=int, default=Settings.generations)
+    command.add_argument("--seed", type=int, default=Settings.seed)
+    command.add_argument("--gap", type=float, default=Settings.gap)
+    command.add_argument("--processes", type=int, default=Settings.processes)
+    command.set_defaults(run=lambda arguments: train(_settings(arguments)))
 
     arguments = parser.parse_args()
     arguments.run(arguments)
