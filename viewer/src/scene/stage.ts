@@ -66,6 +66,13 @@ export function createStage(canvas: HTMLCanvasElement, { size, covered = 0, scro
     camera.position.add(step);
   }
 
+  /** Which way something moves in the picture: 0 is to the right, and it grows clockwise. */
+  function angleOnScreen(position: THREE.Vector3, direction: THREE.Vector3): number {
+    const from = position.clone().project(camera);
+    const to = direction.clone().normalize().multiplyScalar(0.1).add(position).project(camera);
+    return Math.atan2(-(to.y - from.y), (to.x - from.x) * camera.aspect);
+  }
+
   /** Calls draw before every picture, with the seconds since the last one. */
   function start(draw: (seconds: number) => void) {
     let before = performance.now();
@@ -77,5 +84,5 @@ export function createStage(canvas: HTMLCanvasElement, { size, covered = 0, scro
     });
   }
 
-  return { canvas, scene, lookAt, follow, render, start };
+  return { canvas, scene, lookAt, follow, angleOnScreen, render, start };
 }

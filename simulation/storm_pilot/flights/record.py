@@ -13,6 +13,7 @@ from storm_pilot.world.crash import NAMES, OBSTACLE
 from storm_pilot.world.wreck import fall, start_tumbling
 
 AFTER_THE_END = 2 * MOMENTS_PER_SECOND  # keep recording until the last wreck lies still
+WIND_EVERY = 4  # metres. The wind is saved at places this far apart
 
 
 def record(pilot, course: Course, count: int = 1, sight: Sight = NORMAL) -> tuple[dict, dict]:
@@ -69,7 +70,16 @@ def record(pilot, course: Course, count: int = 1, sight: Sight = NORMAL) -> tupl
     numbers = [drone["number"] for drone in watched]
     for name in inside:
         arrays[name] = np.stack([moment[name][numbers] for moment in inside_moments])
+    if course.wind:
+        arrays["wind"] = _wind_everywhere(flight, len(moments))
     return {**_header(flight, course), "watched": watched}, arrays
+
+
+def _wind_everywhere(flight: Flight, moments: int) -> np.ndarray:
+    """The wind along the corridor, sorted as [moment, place, number], so the viewer can draw it."""
+    places = np.arange(0, corridor.LENGTH + 1, WIND_EVERY, np.float32)
+    course_of = np.zeros(len(places), int)
+    return np.stack([flight.winds.at(moment / MOMENTS_PER_SECOND, course_of, places) for moment in range(moments)])
 
 
 def choose_watched(flight: Flight) -> list[dict]:
@@ -105,6 +115,7 @@ def _header(flight: Flight, course: Course) -> dict:
             "seed": course.seed,
             "gap": course.gap,
             "obstacles": course.obstacles,
+            "wind": course.wind,
             "boxes": [box.tolist() for box in course.boxes.reshape(-1, 6) if box[0] != NO_BOX[0]],
         },
         "lasers": {

@@ -33,7 +33,7 @@ def get_pilot(arguments, count: int):
 
 
 def fly(arguments) -> None:
-    course = build_course(arguments.seed, arguments.gap)
+    course = build_course(arguments.seed, arguments.gap, arguments.wind)
     pilot, sight = get_pilot(arguments, arguments.count)
     header, arrays = record(pilot, course, arguments.count, sight)
     who = f"brain-{arguments.brain}" if arguments.pilot == "brain" else arguments.pilot
@@ -52,9 +52,9 @@ def fly(arguments) -> None:
 def measure(arguments) -> None:
     pilot, sight = get_pilot(arguments, arguments.courses)
     who = f"brain {arguments.brain}" if arguments.pilot == "brain" else arguments.pilot
-    print(f"{who} on {arguments.courses} courses per line that nobody trained on:")
+    print(f"{who} in {arguments.wind:g} m/s wind, {arguments.courses} courses per line that nobody trained on:")
     for name, gap in [("easy", EASY), ("medium", MEDIUM), ("tight", TIGHT)]:
-        score = measure_pilot(pilot, gap, arguments.courses, sight=sight)
+        score = measure_pilot(pilot, gap, arguments.courses, sight=sight, wind=arguments.wind)
         print(f"  {name:6} {gap} m gaps: {score.finished:4.0%} finished, {score.rooms:.1f} of 10 rooms on average")
         lost = sorted(score.lost_at.items(), key=lambda item: -item[1])
         print("         lost at: " + ", ".join(f"{kind} {part:.0%}" for kind, part in lost))
@@ -73,6 +73,7 @@ def main() -> None:
     command.add_argument("--brain", default="1", help=BRAIN_HELP)
     command.add_argument("--count", type=int, default=1, help="how many drones, for --pilot brain")
     command.add_argument("--seed", type=int, default=1, help="the same seed always gives the same course")
+    command.add_argument("--wind", type=float, default=0, help="metres per second on average. 5 is a breeze, 10 a storm")
     command.add_argument("--gap", type=float, default=2.5, help=f"metres, {WIDEST_GAP} is easy, {TIGHTEST_GAP} is hard")
     command.add_argument("--name", help="folder in runs/ for this flight")
     command.set_defaults(run=fly)
@@ -80,6 +81,7 @@ def main() -> None:
     command = commands.add_parser("measure", help="count how often a pilot finishes")
     command.add_argument("--pilot", choices=PILOTS, default="rules")
     command.add_argument("--brain", default="first", help=BRAIN_HELP)
+    command.add_argument("--wind", type=float, default=0, help="metres per second on average. 5 is a breeze, 10 a storm")
     command.add_argument("--courses", type=int, default=200)
     command.set_defaults(run=measure)
 
@@ -87,6 +89,7 @@ def main() -> None:
     command.add_argument("name", help="folder in runs/ for this training run")
     command.add_argument("--generations", type=int, default=Settings.generations)
     command.add_argument("--seed", type=int, default=Settings.seed)
+    command.add_argument("--wind", type=float, default=0, help="metres per second on average. 5 is a breeze, 10 a storm")
     command.add_argument("--tightest", type=float, default=Settings.tightest, help="metres, where the gaps stop shrinking")
     command.add_argument("--sight", choices=SIGHTS, default=Settings.sight)
     command.add_argument("--processes", type=int, default=Settings.processes)

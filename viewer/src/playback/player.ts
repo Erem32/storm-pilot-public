@@ -1,10 +1,12 @@
 /** Plays a flight: the 3D scene, the time bar and the panel. The viewer and the public page both use it. */
 import { drawPanel } from '../panel/panel';
 import { createWatchedButtons } from '../panel/watched';
+import { showWind } from '../panel/wind';
 import { createStage } from '../scene/stage';
 import { drawWorld, type World } from '../scene/world';
 import { createClock } from './clock';
 import { loadFlight, type Flight } from './flight';
+import { windAt } from './wind';
 
 interface Options {
   covered?: number; // pixels of the stage that are hidden behind something on the right
@@ -16,6 +18,7 @@ export function createPlayer({ covered, scrolls, onPicture }: Options) {
   const stage = createStage(document.querySelector<HTMLCanvasElement>('#stage')!, { covered, scrolls });
   const clock = createClock();
   const panel = drawPanel();
+  const windBadge = showWind();
   const watchedButtons = createWatchedButtons((choice) => (watched = choice));
 
   let watched = 0; // the place in flight.watched
@@ -45,7 +48,10 @@ export function createPlayer({ covered, scrolls, onPicture }: Options) {
     if (!flight || !world) return;
     const moment = clock.tick(seconds);
     world.show(watched, moment);
-    stage.follow(world.positionOf(watched, moment));
+    const position = world.positionOf(watched, moment);
+    stage.follow(position);
+    const wind = windAt(flight, moment, position.x);
+    windBadge(flight.wind !== undefined, wind, stage.angleOnScreen(position, wind));
     const end = flight.results[flight.watched[watched].number].moment;
     panel.show(flight, watched, Math.min(Math.floor(moment), end));
     onPicture(flight, moment, watched);

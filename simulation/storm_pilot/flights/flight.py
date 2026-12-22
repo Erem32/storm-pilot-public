@@ -12,6 +12,7 @@ from storm_pilot.world.autopilot import steer
 from storm_pilot.world.course import FINISH, Course, boxes_near
 from storm_pilot.world.crash import NOTHING, what_it_touches
 from storm_pilot.world.drone import START, STEPS_PER_SECOND, drones_at_start, move
+from storm_pilot.world.wind import Winds
 
 MOMENTS_PER_SECOND = 15
 STEPS_PER_MOMENT = STEPS_PER_SECOND // MOMENTS_PER_SECOND
@@ -30,6 +31,7 @@ class Flight:
         self.pilot = pilot
         self.sight = sight
         self.boxes = np.stack([course.boxes for course in courses])
+        self.winds = Winds(courses)
         self.moment = 0
 
         # Only drones that are still flying. All of these arrays get shorter when drones crash.
@@ -50,10 +52,11 @@ class Flight:
         near = boxes_near(self.boxes, self.course_of, self.drones.position[:, 0])
         self.lasers = look(self.drones.position, near, self.sight)
         self.wish = self.pilot(all_inputs(self.drones, self.lasers), self.numbers)
+        wind = self.winds.at(self.moment / MOMENTS_PER_SECOND, self.course_of, self.drones.position[:, 0])
         self.moment += 1
         for _ in range(STEPS_PER_MOMENT):
             power, top = steer(self.wish, self.drones.velocity)
-            move(self.drones, power, top)
+            move(self.drones, power, top, wind)
             touched = what_it_touches(self.drones.position, near)
             self._end(touched != NOTHING, CRASHED, touched)
             self._end(self.drones.position[:, 0] >= FINISH, FINISHED)

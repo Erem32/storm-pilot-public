@@ -38,6 +38,7 @@ All of them start with `simulation\.venv\Scripts\python -m storm_pilot`. Add `--
 | Command | What it does |
 |---|---|
 | `fly --pilot rules --seed 3` | One drone flies one course with hand-written rules |
+| `fly --pilot rules --seed 3 --wind 10` | The same course in a storm. `measure` and `train` know `--wind` too |
 | `fly --pilot brain --brain my-first --seed 3` | The same course with the best brain of a training run |
 | `measure --pilot brain --brain my-first` | Counts how many of 200 unseen courses it finishes |
 | `compare-sights` | Trains blindfolded and seeing drones several times and compares them. Takes long |

@@ -20,6 +20,7 @@ STEPS = {
     "feels": 0.02,  # metres, metres per second and degrees
     "wish": 0.02,  # metres per second
     "cells": 0.01,
+    "wind": 0.02,  # metres per second
 }
 BIGGEST = 16_000  # steps. Then even the change from -BIGGEST to BIGGEST fits into 16 bits
 

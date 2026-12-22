@@ -26,3 +26,14 @@ def test_easy_courses_stay_in_the_mix():
     gaps = [course.gap for course in ladder.next_courses(6, np.random.default_rng(0))]
     assert gaps[:3] == [1.8] * 3
     assert all(1.8 <= gap <= WIDEST_GAP for gap in gaps) and max(gaps) > 2.2
+
+
+def test_the_wind_grows_while_the_gaps_shrink():
+    ladder = Ladder(tightest=1.8, strongest_wind=10)
+    assert ladder.wind == 0
+    ladder.climb(finished=1.0)
+    assert 0 < ladder.wind < 1
+    ladder.gap = 1.8
+    winds = [course.wind for course in ladder.next_courses(6, np.random.default_rng(0))]
+    assert winds[:3] == [10] * 3
+    assert all(0 <= wind <= 10 for wind in winds) and min(winds) < 7

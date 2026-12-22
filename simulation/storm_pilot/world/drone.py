@@ -10,7 +10,8 @@ from storm_pilot.world.rotation import UP, cross, rotate, rotate_back, turn
 STEPS_PER_SECOND = 60
 TIME_STEP = 1 / STEPS_PER_SECOND  # seconds
 GRAVITY = np.array([0, 0, -9.81], np.float32)  # metres per second, every second
-AIR_DRAG = 0.35  # the air slows a drone down, more when it is faster
+AIR_DRAG = 0.35  # how much the air slows a drone down, or pushes it when there is wind
+NO_WIND = np.zeros((1, 3), np.float32)
 RADIUS = 0.2  # metres. For crashes, a drone is a ball of this size
 START = (2.0, 0.0, corridor.HEIGHT / 2)  # 2 m into the corridor, in the middle
 
@@ -45,15 +46,16 @@ def drones_at_start(count: int) -> Drones:
     )
 
 
-def move(drones: Drones, power: np.ndarray, top: np.ndarray) -> None:
+def move(drones: Drones, power: np.ndarray, top: np.ndarray, wind: np.ndarray = NO_WIND) -> None:
     """Moves all drones one time step into the future.
 
-    power is how hard the motors push. top is the direction the drone's top should point to.
+    power is how hard the motors push. top is the direction the drone's top should point to. wind is how fast the air
+    around each drone moves.
     """
     lean_towards(drones, top)
 
     push = rotate(drones.rotation, UP * power)  # the motors always push where the top points
-    drag = -AIR_DRAG * drones.velocity
+    drag = -AIR_DRAG * (drones.velocity - wind)  # the air pulls the drone along until both are equally fast
     drones.velocity = drones.velocity + (push + drag + GRAVITY) * np.float32(TIME_STEP)
     drones.position = drones.position + drones.velocity * np.float32(TIME_STEP)
 

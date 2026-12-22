@@ -23,9 +23,10 @@ class Course:
     gap: float
     boxes: np.ndarray  # sorted as [room, box, number]
     obstacles: list[str]  # one name per room, "" for the empty first room
+    wind: float = 0  # metres per second on average. wind.py calculates it
 
 
-def build_course(seed: int, gap: float) -> Course:
+def build_course(seed: int, gap: float, wind: float = 0) -> Course:
     random = np.random.default_rng(seed)
     boxes = np.full((ROOMS, BOXES_PER_ROOM, 6), NO_BOX, np.float32)
     names = [""]
@@ -35,7 +36,7 @@ def build_course(seed: int, gap: float) -> Course:
         inside = [box for box in map(_cut_at_walls, build(x, gap, random)) if box[1] < box[4]]
         boxes[room, : len(inside)] = inside
         names.append(name)
-    return Course(seed, gap, boxes, names)
+    return Course(seed, gap, boxes, names, wind)
 
 
 def _window(x, gap, random):

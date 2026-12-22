@@ -26,9 +26,11 @@ class Score:
     lost_at: dict[str, float]  # for every kind of obstacle: which part of the drones that reached it got no further
 
 
-def measure_pilot(pilot, gap: float, courses: int = 200, first_seed: int = CHECKING, sight: Sight = NORMAL) -> Score:
+def measure_pilot(
+    pilot, gap: float, courses: int = 200, first_seed: int = CHECKING, sight: Sight = NORMAL, wind: float = 0
+) -> Score:
     """One drone on each course. The pilot must treat all of them the same, whatever their number."""
-    all_courses = [build_course(first_seed + number, gap) for number in range(courses)]
+    all_courses = [build_course(first_seed + number, gap, wind) for number in range(courses)]
     flight = Flight(pilot, all_courses, np.arange(courses), sight)
     while len(flight.numbers):
         flight.next_moment()

@@ -15,6 +15,7 @@ export interface Course {
   seed: number;
   gap: number;
   obstacles: string[];
+  wind?: number; // metres per second on average. Older flights don't have it
   boxes: Box[];
 }
 
@@ -42,6 +43,7 @@ interface Header {
 export interface Flight extends Header {
   moments: number;
   drones: number;
+  wind?: Float32Array; // 3 numbers for every place along the corridor. wind.ts reads them
   position: Float32Array; // 3 numbers: x, y, z
   rotation: Float32Array; // 4 numbers: w, x, y, z
   // The rest is only saved for the watched drones.
@@ -90,6 +92,7 @@ export async function loadFlight(folder: string): Promise<Flight> {
     ...header,
     moments,
     drones,
+    wind: arrays.wind,
     position: arrays.position,
     rotation: arrays.rotation,
     laserMetres: arrays.lasers,

@@ -30,6 +30,7 @@ class Settings:
     brains: int = 500
     courses: int = 6  # how many courses every brain flies in each generation
     tightest: float = TIGHTEST_GAP  # metres. The training starts with wide gaps and works its way down to this
+    wind: float = 0  # metres per second on average, at the end of the ladder
     sight: str = "normal"  # or "more" or "blindfold"
     show: bool = True  # save generations for the viewer
     processes: int = 8  # how many processor cores to use. Changes only the speed, not the result
@@ -42,7 +43,7 @@ def train(settings: Settings) -> np.ndarray:
     random = np.random.default_rng(settings.seed)
     inputs = len(SIGHTS[settings.sight].directions) + FEELINGS
     brains = random_brains(settings.brains, random, inputs)
-    ladder = Ladder(settings.tightest)
+    ladder = Ladder(settings.tightest, settings.wind)
     history = []
     saving = []
 
@@ -58,6 +59,7 @@ def train(settings: Settings) -> np.ndarray:
                 {
                     "generation": generation,
                     "gap": round(ladder.gap, 2),
+                    "wind": round(ladder.wind, 1),
                     "best": round(float(scores.max()), 2),
                     "middle": round(float(np.median(scores)), 2),
                     "best_finished": round(float(finished[best].mean()), 3),  # by the 40 parents
@@ -100,16 +102,18 @@ def _score_in_parallel(pool, brains, courses, settings):
 
 def _choose_best(pool, candidates, settings):
     """The last score came from only 6 courses, so its winner may just be lucky. This lets the best 40 fly 50 new ones,
-    from wide to tight."""
-    gaps = np.linspace(WIDEST_GAP, settings.tightest, 50)
-    courses = [build_course(CHOOSING + number, float(gap)) for number, gap in enumerate(gaps)]
+    from the easiest to the hardest."""
+    gaps, winds = np.linspace(WIDEST_GAP, settings.tightest, 50), np.linspace(0, settings.wind, 50)
+    courses = [
+        build_course(CHOOSING + number, float(gap), float(wind)) for number, (gap, wind) in enumerate(zip(gaps, winds))
+    ]
     scores, _ = _score_in_parallel(pool, candidates, courses, settings)
     return candidates[scores.argmax()]
 
 
 def _save_for_viewer(settings, generation, brains):
     """All generations fly the same course here, so you can compare them. Nobody ever trains on it."""
-    course = build_course(SHOW, max(MEDIUM, settings.tightest))
+    course = build_course(SHOW, max(MEDIUM, settings.tightest), settings.wind)
     header, arrays = record(BrainPilot(brains), course, len(brains), SIGHTS[settings.sight])
     name = f"{settings.name}/generation-{generation:04}"
     save_flight(name, {"pilot": "brain", "generation": generation, **header}, arrays)
@@ -123,6 +127,6 @@ def _write_progress(settings, history):
 
 def _line(entry, seconds) -> str:
     return (
-        f"generation {entry['generation']:3}: gaps {entry['gap']:.2f} m, best {entry['best']:5.2f} rooms, "
+        f"generation {entry['generation']:3}: gaps {entry['gap']:.2f} m, wind {entry['wind']:4.1f} m/s, best {entry['best']:5.2f} rooms, "
         f"middle {entry['middle']:5.2f}, the best 40 finished {entry['best_finished']:4.0%}   ({seconds:.1f} s)"
     )
