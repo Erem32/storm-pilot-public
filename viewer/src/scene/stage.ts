@@ -18,9 +18,9 @@ export function createStage(canvas: HTMLCanvasElement) {
   scene.add(sun);
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
-  camera.position.set(-1.5, -4, 3);
+  camera.position.set(-2.5, -3.5, 3.4);
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(2, 0, 1.3);
+  controls.target.set(2, 0, 2);
   controls.maxPolarAngle = Math.PI * 0.48; // never below the floor
 
   function fitWindow() {
@@ -30,6 +30,13 @@ export function createStage(canvas: HTMLCanvasElement) {
   }
   window.addEventListener('resize', fitWindow);
   fitWindow();
+
+  /** Moves the camera together with a drone. You can still turn and zoom. */
+  function follow(position: THREE.Vector3) {
+    const step = position.clone().sub(controls.target);
+    controls.target.add(step);
+    camera.position.add(step);
+  }
 
   /** Calls draw before every picture, with the seconds since the last one. */
   function start(draw: (seconds: number) => void) {
@@ -43,5 +50,5 @@ export function createStage(canvas: HTMLCanvasElement) {
     });
   }
 
-  return { scene, camera, controls, start };
+  return { scene, follow, start };
 }

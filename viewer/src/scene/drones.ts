@@ -24,7 +24,14 @@ export function drawDrones(flight: Flight) {
     target.set(flight.rotation[i + 1], flight.rotation[i + 2], flight.rotation[i + 3], flight.rotation[i]);
   }
 
-  /** Between two saved moments, the drones are drawn on the straight line from one to the next. */
+  /** Where one drone is. Between two saved moments, it is on the straight line from one to the next. */
+  function positionOf(drone: number, moment: number): THREE.Vector3 {
+    const before = Math.floor(moment);
+    readPosition(position, before, drone);
+    readPosition(nextPosition, Math.min(before + 1, flight.moments - 1), drone);
+    return position.lerp(nextPosition, moment - before).clone();
+  }
+
   function show(moment: number) {
     const before = Math.floor(moment);
     const after = Math.min(before + 1, flight.moments - 1);
@@ -41,5 +48,5 @@ export function drawDrones(flight: Flight) {
     mesh.instanceMatrix.needsUpdate = true;
   }
 
-  return { object: mesh, show };
+  return { object: mesh, show, positionOf };
 }

@@ -9,6 +9,7 @@ export interface Corridor {
 
 interface Header {
   name: string;
+  pilot: string;
   moments_per_second: number;
   corridor: Corridor;
   arrays: { name: string; shape: number[] }[];

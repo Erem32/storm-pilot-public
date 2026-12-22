@@ -5,10 +5,12 @@ from dataclasses import dataclass
 import numpy as np
 
 from storm_pilot.world import corridor
+from storm_pilot.world.rotation import UP, cross, rotate, rotate_back, turn
 
 STEPS_PER_SECOND = 60
 TIME_STEP = 1 / STEPS_PER_SECOND  # seconds
 GRAVITY = np.array([0, 0, -9.81], np.float32)  # metres per second, every second
+AIR_DRAG = 0.35  # the air slows a drone down, more when it is faster
 RADIUS = 0.2  # metres. For crashes, a drone is a ball of this size
 START = (2.0, 0.0, corridor.HEIGHT / 2)  # 2 m into the corridor, in the middle
 
@@ -18,6 +20,7 @@ class Drones:
     position: np.ndarray  # metres: forward, left, up
     velocity: np.ndarray  # metres per second: forward, left, up
     rotation: np.ndarray  # a quaternion: w, x, y, z. Level is 1, 0, 0, 0
+    spin: np.ndarray  # how fast it turns around its own three axes
 
 
 def drones_at_start(count: int) -> Drones:
@@ -25,13 +28,28 @@ def drones_at_start(count: int) -> Drones:
         position=np.tile(np.array(START, np.float32), (count, 1)),
         velocity=np.zeros((count, 3), np.float32),
         rotation=np.tile(np.array([1, 0, 0, 0], np.float32), (count, 1)),
+        spin=np.zeros((count, 3), np.float32),
     )
 
 
-def move(drones: Drones) -> None:
-    """Moves all drones one time step into the future."""
-    drones.velocity = drones.velocity + GRAVITY * TIME_STEP
-    drones.position = drones.position + drones.velocity * TIME_STEP
+def move(drones: Drones, power: np.ndarray, top: np.ndarray) -> None:
+    """Moves all drones one time step into the future.
+
+    power is how hard the motors push. top is the direction the drone's top should point to.
+    """
+    lean_towards(drones, top)
+
+    push = rotate(drones.rotation, UP * power)  # the motors always push where the top points
+    drag = -AIR_DRAG * drones.velocity
+    drones.velocity = drones.velocity + (push + drag + GRAVITY) * np.float32(TIME_STEP)
+    drones.position = drones.position + drones.velocity * np.float32(TIME_STEP)
+
+
+def lean_towards(drones: Drones, top: np.ndarray) -> None:
+    """A drone can't turn at once. It speeds up its turning first, so leaning takes about a quarter of a second."""
+    wrong_by = cross(UP, rotate_back(drones.rotation, top))
+    drones.spin = drones.spin + np.float32(0.2) * (8 * wrong_by - drones.spin)
+    drones.rotation = turn(drones.rotation, drones.spin, TIME_STEP)
 
 
 def stop_at_floor(drones: Drones) -> None:

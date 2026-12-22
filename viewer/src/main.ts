@@ -17,8 +17,7 @@ let drones: ReturnType<typeof drawDrones> | undefined;
 /** Replaces everything on the stage with another flight. */
 async function open(name: string) {
   const flight = await loadFlight(name);
-  const { length, width, height } = flight.corridor;
-  message.textContent = `Corridor: ${width} m wide, ${height} m high, ${length} m long`;
+  message.textContent = `Pilot: ${flight.pilot}`;
 
   stage.scene.remove(world);
   drones = drawDrones(flight);
@@ -27,7 +26,12 @@ async function open(name: string) {
   clock.restart(flight.moments, flight.moments_per_second);
 }
 
-stage.start((seconds) => drones?.show(clock.tick(seconds)));
+stage.start((seconds) => {
+  if (!drones) return;
+  const moment = clock.tick(seconds);
+  drones.show(moment);
+  stage.follow(drones.positionOf(0, moment));
+});
 
 window.addEventListener('unhandledrejection', (event) => {
   message.textContent = String(event.reason.message ?? event.reason);
