@@ -3,6 +3,7 @@
 import numpy as np
 
 from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, FLYING, MOMENTS_PER_SECOND, STEPS_PER_MOMENT, Flight
+from storm_pilot.senses.lasers import DIRECTIONS, RANGE
 from storm_pilot.world import corridor
 from storm_pilot.world.corridor import ROOM_LENGTH
 from storm_pilot.world.course import NO_BOX, Course, boxes_near
@@ -19,12 +20,16 @@ def record(pilot, course: Course, count: int = 1) -> tuple[dict, dict]:
     wreck_numbers = np.zeros(0, int)
     wrecks = everyone.pick(wreck_numbers)
     moments = [everyone.copy()]
+    lasers = np.full((count, len(DIRECTIONS)), RANGE, np.float32)
+    laser_moments = []
 
     while len(flight.numbers) or flight.moment < flight.ended_at.max() + AFTER_THE_END:
         if len(flight.numbers):
             flight.next_moment()
+            lasers[flight.numbers] = flight.lasers
         else:
             flight.moment += 1
+        laser_moments.append(lasers.copy())
         for _ in range(STEPS_PER_MOMENT):
             fall(wrecks, boxes_near(flight.boxes, np.zeros(len(wreck_numbers), int), wrecks.position[:, 0]))
         _copy(flight.drones, everyone, flight.numbers)
@@ -45,6 +50,8 @@ def record(pilot, course: Course, count: int = 1) -> tuple[dict, dict]:
     arrays = {
         "position": np.stack([drones.position for drones in moments]),
         "rotation": np.stack([drones.rotation for drones in moments]),
+        # Measured at the start of a moment, so there is one less than positions. The last one is shown twice.
+        "lasers": np.stack([*laser_moments, lasers]),
     }
     return _header(flight, course), arrays
 
@@ -71,6 +78,7 @@ def _header(flight: Flight, course: Course) -> dict:
             "obstacles": course.obstacles,
             "boxes": [box.tolist() for box in course.boxes.reshape(-1, 6) if box[0] != NO_BOX[0]],
         },
+        "lasers": {"range": RANGE, "directions": DIRECTIONS.round(4).tolist()},
         "results": [_result(flight, course, number) for number in range(len(flight.ending))],
     }
 

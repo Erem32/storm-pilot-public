@@ -32,6 +32,7 @@ interface Header {
   corridor: Corridor;
   course: Course;
   results: Result[]; // one for every drone
+  lasers: { range: number; directions: [number, number, number][] };
   arrays: { name: string; shape: number[] }[];
 }
 
@@ -41,6 +42,7 @@ export interface Flight extends Header {
   drones: number;
   position: Float32Array; // 3 numbers: x, y, z
   rotation: Float32Array; // 4 numbers: w, x, y, z
+  laserMetres: Float32Array; // one number per laser
 }
 
 /** The names of all saved flights, the newest first. */
@@ -66,5 +68,12 @@ export async function loadFlight(name: string): Promise<Flight> {
     start += size;
   }
   const [moments, drones] = header.arrays[0].shape;
-  return { ...header, moments, drones, position: arrays.position, rotation: arrays.rotation };
+  return {
+    ...header,
+    moments,
+    drones,
+    position: arrays.position,
+    rotation: arrays.rotation,
+    laserMetres: arrays.lasers,
+  };
 }

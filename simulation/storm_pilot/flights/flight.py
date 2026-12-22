@@ -6,6 +6,7 @@ Training and recorded flights both use this class, so what you watch is what was
 
 import numpy as np
 
+from storm_pilot.senses.lasers import measure
 from storm_pilot.world.autopilot import steer
 from storm_pilot.world.course import FINISH, Course, boxes_near
 from storm_pilot.world.crash import NOTHING, what_it_touches
@@ -45,6 +46,7 @@ class Flight:
 
     def next_moment(self) -> None:
         near = boxes_near(self.boxes, self.course_of, self.drones.position[:, 0])
+        self.lasers = measure(self.drones.position, near)
         wish = self.pilot(len(self.numbers))
         self.moment += 1
         for _ in range(STEPS_PER_MOMENT):

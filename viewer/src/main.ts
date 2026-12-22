@@ -5,6 +5,7 @@ import { describe } from './playback/describe';
 import { listFlights, loadFlight, type Flight } from './playback/flight';
 import { drawCorridor } from './scene/corridor';
 import { drawDrones } from './scene/drones';
+import { drawLasers } from './scene/lasers';
 import { drawObstacles } from './scene/obstacles';
 import { createStage } from './scene/stage';
 
@@ -16,25 +17,34 @@ const clock = createClock();
 let world = new THREE.Group();
 let flight: Flight | undefined;
 let drones: ReturnType<typeof drawDrones>;
+let lasers: ReturnType<typeof drawLasers>;
 
 /** Replaces everything on the stage with another flight. */
 async function open(name: string) {
-  flight = await loadFlight(name);
+  const next = await loadFlight(name);
 
   stage.scene.remove(world);
-  drones = drawDrones(flight);
-  world = new THREE.Group().add(drawCorridor(flight.corridor), drawObstacles(flight.course.boxes), drones.object);
+  drones = drawDrones(next);
+  lasers = drawLasers(next);
+  world = new THREE.Group().add(
+    drawCorridor(next.corridor),
+    drawObstacles(next.course.boxes),
+    drones.object,
+    lasers.object,
+  );
   stage.scene.add(world);
-  clock.restart(flight.moments, flight.moments_per_second);
+  clock.restart(next.moments, next.moments_per_second);
+  flight = next;
 }
 
 stage.start((seconds) => {
   if (!flight) return;
   const moment = clock.tick(seconds);
   drones.show(moment);
-  stage.follow(drones.positionOf(0, moment));
-
+  const position = drones.positionOf(0, moment);
   const result = flight.results[0];
+  stage.follow(position);
+  lasers.show(0, moment, position, moment < result.moment);
   message.textContent = `Pilot: ${flight.pilot}. ${moment >= result.moment ? describe(result, flight) : 'Flying'}`;
 });
 

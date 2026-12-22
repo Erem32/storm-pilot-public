@@ -60,6 +60,19 @@ def test_a_wreck_stays_in_the_corridor_and_ends_on_the_floor(seed):
         assert not inside.all(axis=1).any(), "the wreck is inside a box"
 
 
+def test_every_saved_laser_ends_on_a_surface_or_at_its_range():
+    header, arrays = record(straight_ahead, build_course(5, 2.5))
+    low = np.array(header["course"]["boxes"])[:, :3]
+    high = np.array(header["course"]["boxes"])[:, 3:]
+    directions = np.array(header["lasers"]["directions"])
+    for moment in range(header["results"][0]["moment"]):
+        ends = arrays["position"][moment, 0] + directions * arrays["lasers"][moment, 0, :, None]
+        to_boxes = np.linalg.norm(ends[:, None] - np.clip(ends[:, None], low, high), axis=2).min(axis=1)
+        to_corridor = np.minimum(WIDTH / 2 - np.abs(ends[:, 1]), np.minimum(ends[:, 2], HEIGHT - ends[:, 2]))
+        at_range = arrays["lasers"][moment, 0] == header["lasers"]["range"]
+        assert np.all(at_range | (to_boxes < 0.01) | (np.abs(to_corridor) < 0.01))
+
+
 def test_the_same_flight_twice_gives_the_same_numbers():
     course = build_course(3, 2.5)
     first, second = record(straight_ahead, course)[1], record(straight_ahead, course)[1]
