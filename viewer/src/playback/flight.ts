@@ -43,6 +43,8 @@ export interface Flight extends Header {
   position: Float32Array; // 3 numbers: x, y, z
   rotation: Float32Array; // 4 numbers: w, x, y, z
   laserMetres: Float32Array; // one number per laser
+  feels: Float32Array; // 6 numbers: speed forward, left, up in m/s, lean in degrees, metres left of the middle, height
+  wish: Float32Array; // 3 numbers: how fast it wants to go forward, left, up in m/s
 }
 
 /** The names of all saved flights, the newest first. */
@@ -75,5 +77,7 @@ export async function loadFlight(name: string): Promise<Flight> {
     position: arrays.position,
     rotation: arrays.rotation,
     laserMetres: arrays.lasers,
+    feels: arrays.feels,
+    wish: arrays.wish,
   };
 }

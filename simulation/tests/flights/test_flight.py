@@ -21,7 +21,7 @@ def fly_to_the_end(pilot, courses, course_of):
 
 
 def always(*wish):
-    return lambda count: np.tile(np.array(wish, np.float32), (count, 1))
+    return lambda inputs, numbers: np.tile(np.array(wish, np.float32), (len(inputs), 1))
 
 
 def test_straight_ahead_finishes_an_empty_corridor():

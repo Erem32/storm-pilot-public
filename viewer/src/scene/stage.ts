@@ -5,6 +5,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // Same directions as in Python: x is forward, y is left, z is up.
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
+const PANEL_WIDTH = 290; // pixels, the same as in style.css
+
 export function createStage(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -24,8 +26,11 @@ export function createStage(canvas: HTMLCanvasElement) {
   controls.maxPolarAngle = Math.PI * 0.48; // never below the floor
 
   function fitWindow() {
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const { innerWidth: width, innerHeight: height } = window;
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    // The panel covers the right side, so the middle of the picture moves to the left.
+    camera.setViewOffset(width, height, PANEL_WIDTH / 2, 0, width, height);
     camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', fitWindow);

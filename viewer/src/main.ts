@@ -1,5 +1,6 @@
 /** The viewer starts here. It only draws what Python wrote into runs/. */
 import * as THREE from 'three';
+import { drawPanel } from './panel/panel';
 import { createClock } from './playback/clock';
 import { describe } from './playback/describe';
 import { listFlights, loadFlight, type Flight } from './playback/flight';
@@ -13,6 +14,7 @@ const stage = createStage(document.querySelector<HTMLCanvasElement>('#stage')!);
 const message = document.querySelector<HTMLParagraphElement>('#message')!;
 const picker = document.querySelector<HTMLSelectElement>('#flight')!;
 const clock = createClock();
+const panel = drawPanel();
 
 let world = new THREE.Group();
 let flight: Flight | undefined;
@@ -45,6 +47,7 @@ stage.start((seconds) => {
   const result = flight.results[0];
   stage.follow(position);
   lasers.show(0, moment, position, moment < result.moment);
+  panel.show(flight, 0, Math.min(Math.floor(moment), result.moment));
   message.textContent = `Pilot: ${flight.pilot}. ${moment >= result.moment ? describe(result, flight) : 'Flying'}`;
 });
 
