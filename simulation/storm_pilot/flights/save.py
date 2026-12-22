@@ -6,11 +6,13 @@ A flight is two files:
 """
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 
-RUNS = Path(__file__).resolve().parents[3] / "runs"
+# Another folder can be chosen from outside, for example when the program runs in a container.
+RUNS = Path(os.environ.get("STORM_PILOT_RUNS", Path(__file__).resolve().parents[3] / "runs"))
 
 
 def save_flight(name: str, header: dict, arrays: dict[str, np.ndarray], runs: Path = RUNS) -> Path:

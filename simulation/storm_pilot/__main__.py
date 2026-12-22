@@ -79,7 +79,7 @@ def main() -> None:
     command.add_argument("name", help="folder in runs/ for this training run")
     command.add_argument("--generations", type=int, default=Settings.generations)
     command.add_argument("--seed", type=int, default=Settings.seed)
-    command.add_argument("--gap", type=float, default=Settings.gap)
+    command.add_argument("--tightest", type=float, default=Settings.tightest, help="metres, where the gaps stop shrinking")
     command.add_argument("--processes", type=int, default=Settings.processes)
     command.set_defaults(run=lambda arguments: train(_settings(arguments)))
 
