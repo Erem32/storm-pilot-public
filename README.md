@@ -1,33 +1,45 @@
-# Storm Pilot
+# Storm Pilot: an AI that flies simulated drones through storms
 
-Simulated 3D drones learn to fly through an obstacle course by crashing into it, first in calm air and then in a storm. They
-see with lasers and decide with a neural network. Nobody programs them how to dodge.
+A neural network that taught itself to fly drones through an obstacle course in a storm, trained with deep reinforcement
+learning on up to 32,768 simulated drones at once. In the hardest storm it finishes **96.5%** of courses it has never seen.
+Rules written by hand finish 0.2%.
 
-![A swarm of drones in a storm](docs/storm.jpg)
+| Before training: 0 of 500 finish | After training: 500 of 500 finish |
+|---|---|
+| ![Before training, most of the 500 drones lie crashed on the floor](docs/before.jpg) | ![After training, all 500 drones fly through a window in a storm](docs/storm.jpg) |
 
-It is a simulation, not a real drone, and the drones don't cooperate. A swarm is 500 separate attempts, shown at
-the same time.
+Same course, same storm, same 500 starting places. Red drones have crashed.
+
+- **Built from scratch.** The physics, the wind, the lasers and the PPO training are written in Python, NumPy and PyTorch,
+  without a physics engine or a reinforcement learning library.
+- **Fast enough to learn from a billion decisions.** The simulator also runs on the graphics card, at about 1.1 million decisions
+  per second on one RTX 4070.
+- **Better than a pilot that cheats.** A path planner that knows the whole map and the exact wind finishes 89% of the hardest
+  storm courses. The AI only has its own senses and finishes 97.5% of 1,000 courses in the same setting.
+- **Experiments on Kubernetes.** Workers take trainings from a PostgreSQL queue and report to Grafana. In a test, a worker was
+  killed in the middle of its work, and no result was lost.
 
 ## Results
 
-Finished flights on 400 courses that were kept for this one test. In a storm, the wind blows with 10 m/s on average, from any
-direction. The gaps are 3.2 m, 2.5 m and 1.8 m wide, and a drone is about 0.4 m wide.
+Finished flights on 400 courses that were kept for this one test. In a storm, the wind blows with 10 m/s on average, with gusts
+up to twice as strong, from any direction. The gaps are 3.2 m, 2.5 m and 1.8 m wide, and a drone is about 0.4 m wide.
 
 | Pilot | Calm: easy | medium | tight | Storm: easy | medium | tight |
 |---|---:|---:|---:|---:|---:|---:|
 | Rules written by hand | 83.0% | 69.5% | 27.3% | 25.8% | 7.0% | 0.2% |
-| Evolution, middle of 5 trainings | 80.5% | 75.5% | 46.2% | 66.0% | 49.5% | 5.8% |
-| Deep learning (PPO), middle of 5 trainings | 78.5% | 80.2% | 40.5% | 67.5% | 49.8% | 10.8% |
-| **The champion** | **100%** | **100%** | **100%** | **100%** | **100%** | **96.5%** |
+| Evolution, median of 5 trainings | 80.5% | 75.5% | 46.2% | 66.0% | 49.5% | 5.8% |
+| First PPO pilot, median of 5 trainings | 78.5% | 80.2% | 40.5% | 67.5% | 49.8% | 10.8% |
+| **The champion (PPO)** | **100%** | **100%** | **100%** | **100%** | **100%** | **96.5%** |
 
-The champion also learned with PPO, but it has better senses, a bigger brain and far more practice, so this isn't a fair
-contest between methods. What made the difference is in [why it fails](docs/goals/7.2-why-it-fails.md): I looked at every crash
-instead of only training longer.
+The first three pilots get the same 17 lasers. The champion has 93, feels how hard the air pushes, and has a bigger brain and far
+more practice, so the table shows how far the project came and not which method is better. The jump started
+with [finding the cause of every crash](docs/goals/7.2-why-it-fails.md) and fixing the senses and the reward, not only with
+longer training.
 
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Python["simulation/ (Python, NumPy, PyTorch)"]
         World["World<br/>course, wind, physics, crashes"] --> Senses["Senses<br/>lasers, speed, position"]
         Senses --> Pilot["Pilot<br/>rules, evolution or PPO"]
@@ -43,8 +55,11 @@ flowchart LR
     Viewer --> Page["Public page"]
 ```
 
-Python calculates everything, and the browser only draws it. [The plan](docs/PLAN.md) has the goals, and
-[the design](docs/DESIGN.md) has the reasons.
+Python calculates everything, and the browser only draws it. Every flight in the viewer is a recording of the simulation, and a
+swarm is 500 separate attempts shown at the same time. [The design](docs/DESIGN.md) has the reasons behind the course, the
+senses and the learning.
+
+![The 3D viewer: a swarm at a window, with what one drone sees, feels and decides](docs/viewer.jpg)
 
 ## Start it
 
@@ -56,13 +71,16 @@ simulation\.venv\Scripts\python -m pip install -e "simulation[dev,rival,cluster]
 npm --prefix viewer install
 ```
 
+On macOS and Linux, use `python3 -m venv simulation/.venv` and `simulation/.venv/bin/python` instead.
+
 Open the viewer and leave it running. Then open http://localhost:5173.
 
 ```powershell
 npm --prefix viewer run dev
 ```
 
-In a second terminal, let the drones learn. New generations appear in the browser by themselves.
+In a second terminal, let the drones learn. It takes a few minutes on a normal processor, and new generations appear in the
+browser by themselves.
 
 ```powershell
 simulation\.venv\Scripts\python -m storm_pilot train my-first --generations 30 --processes 8
@@ -79,15 +97,16 @@ All of them start with `simulation\.venv\Scripts\python -m storm_pilot`. Add `--
 | `fly --pilot brain --brain my-first --seed 3` | The same course with the best brain of a training run |
 | `measure --pilot brain --brain my-first` | Counts how many of 200 unseen courses it finishes |
 | `train-rival my-rival` | Trains the rival with deep learning (PPO in PyTorch) |
-| `train-champion my-champion` | Trains the best drone we know how to train. Needs a graphics card, see below |
+| `train-champion my-champion` | Trains the champion. Needs a graphics card, see below |
 | `limit` | How many courses are possible at all? A pilot that knows the map and the wind tries them |
 | `race my-first my-rival` | Rules, evolution and deep learning in the same course and the same wind |
 | `compare-sights` | Trains blindfolded and seeing drones several times and compares them. Takes long |
 
 To make a video, open http://localhost:5173/film.html?film=learning. It is saved in `runs/videos/`.
 
-The public page is at http://localhost:5173/website.html. `publish <run>` collects its flights and results, and
-`npm --prefix viewer run build` writes the finished page into `viewer/dist/`.
+The public page at http://localhost:5173/website.html stays empty until `publish <run>` has collected its flights and results.
+That needs a training of 150 generations, `compare-sights`, `final`, a flight of the champion called `after` and the video.
+`npm --prefix viewer run build` then writes the finished page into `viewer/dist/`.
 
 ## The champion needs a graphics card
 
