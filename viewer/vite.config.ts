@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { filmServer } from './film-server';
 
 const RUNS = resolve(import.meta.dirname, '../runs');
 
@@ -25,4 +26,4 @@ function serveRuns(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [serveRuns()] });
+export default defineConfig({ plugins: [serveRuns(), filmServer(RUNS)] });

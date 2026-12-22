@@ -7,7 +7,8 @@ THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 const PANEL_WIDTH = 290; // pixels, the same as in style.css
 
-export function createStage(canvas: HTMLCanvasElement) {
+/** Fills the window, or keeps a fixed size for films. */
+export function createStage(canvas: HTMLCanvasElement, fixedSize?: { width: number; height: number }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
@@ -23,16 +24,26 @@ export function createStage(canvas: HTMLCanvasElement) {
   const controls = new OrbitControls(camera, canvas);
   controls.maxPolarAngle = Math.PI * 0.48; // never below the floor
 
-  function fitWindow() {
-    const { innerWidth: width, innerHeight: height } = window;
+  function resize(width: number, height: number, covered: number) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // The panel covers the right side, so the middle of the picture moves to the left.
-    camera.setViewOffset(width, height, PANEL_WIDTH / 2, 0, width, height);
+    camera.setViewOffset(width, height, covered / 2, 0, width, height);
     camera.updateProjectionMatrix();
   }
-  window.addEventListener('resize', fitWindow);
-  fitWindow();
+  if (fixedSize) {
+    renderer.setPixelRatio(1);
+    resize(fixedSize.width, fixedSize.height, 0);
+  } else {
+    const fitWindow = () => resize(window.innerWidth, window.innerHeight, PANEL_WIDTH);
+    window.addEventListener('resize', fitWindow);
+    fitWindow();
+  }
+
+  function render() {
+    controls.update();
+    renderer.render(scene, camera);
+  }
 
   /** Puts the camera behind a drone, a little to the right and above. */
   function lookAt(position: THREE.Vector3, distance: number) {
@@ -54,10 +65,9 @@ export function createStage(canvas: HTMLCanvasElement) {
       const now = performance.now();
       draw(Math.min((now - before) / 1000, 0.1));
       before = now;
-      controls.update();
-      renderer.render(scene, camera);
+      render();
     });
   }
 
-  return { scene, lookAt, follow, start };
+  return { canvas, scene, lookAt, follow, render, start };
 }
