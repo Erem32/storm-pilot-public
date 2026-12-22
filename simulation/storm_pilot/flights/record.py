@@ -3,9 +3,8 @@
 import numpy as np
 
 from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, FLYING, MOMENTS_PER_SECOND, STEPS_PER_MOMENT, Flight
-from storm_pilot.pilots.brain import cells_in
 from storm_pilot.pilots.team import Team
-from storm_pilot.senses.inputs import FEELINGS, for_people
+from storm_pilot.senses.inputs import for_people, inputs_of
 from storm_pilot.senses.lasers import NORMAL, RANGE, Sight
 from storm_pilot.world import corridor
 from storm_pilot.world.corridor import ROOM_LENGTH
@@ -18,13 +17,18 @@ WIND_EVERY = 4  # metres. The wind is saved at places this far apart
 
 
 def record(
-    pilot, course: Course, count: int = 1, sight: Sight = NORMAL, names: list[str] | None = None
+    pilot,
+    course: Course,
+    count: int = 1,
+    sight: Sight = NORMAL,
+    names: list[str] | None = None,
+    start_at: np.ndarray | None = None,
 ) -> tuple[dict, dict]:
     """Returns the header and the arrays of the flight. Arrays are sorted as [moment, drone, number].
 
     If the drones have names, you can look inside all of them.
     """
-    flight = Flight(pilot, [course], course_of=np.zeros(count, int), sight=sight)
+    flight = Flight(pilot, [course], course_of=np.zeros(count, int), sight=sight, start_at=start_at)
     everyone = flight.drones.copy()  # all drones, also those that are out
     wreck_numbers = np.zeros(0, int)
     wrecks = everyone.pick(wreck_numbers)
@@ -34,14 +38,17 @@ def record(
         "feels": for_people(everyone),
         "wish": np.zeros((count, 3), np.float32),
     }
-    if hasattr(pilot, "brains"):
-        cells = cells_in(pilot.brains, len(sight.directions) + FEELINGS)
-        inside["cells"] = np.zeros((count, cells), np.float32)
+    if sight.feels_air:
+        inside["air_push"] = np.zeros((count, 3), np.float32)
+    if hasattr(pilot, "count_cells"):
+        inside["cells"] = np.zeros((count, pilot.count_cells(inputs_of(sight))), np.float32)
     inside_moments = []
 
     while len(flight.numbers) or flight.moment < flight.ended_at.max() + AFTER_THE_END:
         if len(flight.numbers):
             inside["feels"][flight.numbers] = for_people(flight.drones)
+            if sight.feels_air:
+                inside["air_push"][flight.numbers] = flight.air_push  # from the last moment, as the pilot gets it
             flight.next_moment()
             inside["lasers"][flight.numbers] = flight.lasers
             inside["wish"][flight.numbers] = flight.wish

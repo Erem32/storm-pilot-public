@@ -46,18 +46,32 @@ def drones_at_start(count: int) -> Drones:
     )
 
 
-def move(drones: Drones, power: np.ndarray, top: np.ndarray, wind: np.ndarray = NO_WIND) -> None:
+def spread_out(count: int) -> np.ndarray:
+    """Different places for a swarm to start: all equally far, but anywhere from wall to wall. Always the same places."""
+    random = np.random.default_rng(count)
+    away = 3 * RADIUS  # from the walls, the floor and the ceiling
+    return np.column_stack(
+        [
+            np.full(count, START[0]),
+            random.uniform(-corridor.WIDTH / 2 + away, corridor.WIDTH / 2 - away, count),
+            random.uniform(away, corridor.HEIGHT - away, count),
+        ]
+    ).astype(np.float32)
+
+
+def move(drones: Drones, power: np.ndarray, top: np.ndarray, wind: np.ndarray = NO_WIND) -> np.ndarray:
     """Moves all drones one time step into the future.
 
     power is how hard the motors push. top is the direction the drone's top should point to. wind is how fast the air
-    around each drone moves.
+    around each drone moves. Returns how hard the air pushed.
     """
     lean_towards(drones, top)
 
     push = rotate(drones.rotation, UP * power)  # the motors always push where the top points
-    drag = -AIR_DRAG * (drones.velocity - wind)  # the air pulls the drone along until both are equally fast
-    drones.velocity = drones.velocity + (push + drag + GRAVITY) * np.float32(TIME_STEP)
+    air_push = -AIR_DRAG * (drones.velocity - wind)  # the air pulls the drone along until both are equally fast
+    drones.velocity = drones.velocity + (push + air_push + GRAVITY) * np.float32(TIME_STEP)
     drones.position = drones.position + drones.velocity * np.float32(TIME_STEP)
+    return air_push
 
 
 def lean_towards(drones: Drones, top: np.ndarray) -> None:

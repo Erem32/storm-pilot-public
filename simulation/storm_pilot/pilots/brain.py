@@ -42,12 +42,22 @@ def random_brains(count: int, random: np.random.Generator, inputs: int = INPUTS,
 
 
 class BrainPilot:
-    """Lets drones fly with brains. brain_of says which brain sits in which drone."""
+    """Lets drones fly with brains. Drone 0 gets brain 0 and so on, or brain_of says who gets which.
+
+    A single brain sits in all drones.
+    """
 
     def __init__(self, brains: np.ndarray, brain_of: np.ndarray | None = None):
         self.brains = brains
-        self.brain_of = np.arange(len(brains)) if brain_of is None else brain_of
+        self.brain_of = brain_of
 
     def __call__(self, inputs: np.ndarray, numbers: np.ndarray) -> np.ndarray:
-        self.cells, wish = think(inputs, self.brains[self.brain_of[numbers]])
+        if len(self.brains) == 1:
+            which = np.zeros(len(numbers), int)
+        else:
+            which = numbers if self.brain_of is None else self.brain_of[numbers]
+        self.cells, wish = think(inputs, self.brains[which])
         return wish
+
+    def count_cells(self, inputs: int) -> int:
+        return cells_in(self.brains, inputs)

@@ -26,6 +26,7 @@ class Experience:
     rooms_to_come: torch.Tensor  # what the critic should have guessed
     finished: float  # part of the flights
     rooms: float  # average
+    critic_inputs: torch.Tensor | None = None  # if the critic may know more than the drone
 
 
 class CuriousPilot:

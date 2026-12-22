@@ -52,7 +52,7 @@ export function drawPanel() {
       const row = moment * flight.watched.length + watched;
       const part = (numbers: Float32Array, size: number) => numbers.subarray(row * size, (row + 1) * size);
       sees(part(flight.laserMetres, flight.lasers.directions.length));
-      feels(part(flight.feels, 6));
+      feels(part(flight.feels, 6), flight.airPush && part(flight.airPush, 3));
       brain.hidden = !flight.cells || flight.watched[watched].brain === false;
       if (flight.cells) cells(part(flight.cells, cellCount));
       decides(part(flight.wish, 3));

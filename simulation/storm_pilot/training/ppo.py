@@ -13,11 +13,11 @@ import torch
 
 from storm_pilot.flights.save import RUNS, update_list
 from storm_pilot.pilots.brain import CELLS
-from storm_pilot.senses.inputs import FEELINGS
+from storm_pilot.senses.inputs import inputs_of
 from storm_pilot.senses.lasers import SIGHTS
 from storm_pilot.training.experience import Experience, collect
 from storm_pilot.training.ladder import Ladder
-from storm_pilot.training.network import Actor, Critic
+from storm_pilot.training.network import Actor, Critic, DeepActor
 from storm_pilot.world.course import TIGHTEST_GAP
 
 REPEAT = 8  # how often it learns from the same flights
@@ -49,7 +49,7 @@ def train_ppo(settings: PpoSettings) -> np.ndarray:
     torch.set_num_threads(1)  # the networks are so small that more threads only get in each other's way
     random = np.random.default_rng(settings.seed)
     sight = SIGHTS[settings.sight]
-    inputs = len(sight.directions) + FEELINGS
+    inputs = inputs_of(sight)
 
     actor, critic = Actor(inputs, settings.cells), Critic(inputs)
     spread = torch.nn.Parameter(torch.full((3,), -0.7))  # how much chance is in a decision (as a logarithm)
@@ -89,18 +89,27 @@ def train_ppo(settings: PpoSettings) -> np.ndarray:
     return brain
 
 
-def learn(actor: Actor, critic: Critic, spread: torch.Tensor, learner: torch.optim.Optimizer, flights: Experience) -> None:
+def learn(
+    actor: Actor | DeepActor,
+    critic: Critic,
+    spread: torch.Tensor,
+    learner: torch.optim.Optimizer,
+    flights: Experience,
+    repeat: int = REPEAT,
+    at_once: int = AT_ONCE,
+) -> None:
+    critic_inputs = flights.inputs if flights.critic_inputs is None else flights.critic_inputs
     better = flights.better_than_expected
     better = (better - better.mean()) / (better.std() + 1e-8)
-    for _ in range(REPEAT):
-        for rows in torch.randperm(len(better)).split(AT_ONCE):
+    for _ in range(repeat):
+        for rows in torch.randperm(len(better), device=better.device).split(at_once):
             chance = torch.distributions.Normal(actor(flights.inputs[rows]), spread.exp())
             change = chance.log_prob(flights.decisions[rows]).sum(1) - flights.chances[rows]
             ratio = change.exp()  # 1.1 means: this decision is now 10% more likely than when it was made
             limited = ratio.clamp(1 - BIGGEST_STEP, 1 + BIGGEST_STEP)
             # Make good decisions more likely and bad ones less, but never by more than BIGGEST_STEP.
             wrong_decisions = -torch.min(ratio * better[rows], limited * better[rows]).mean()
-            wrong_guesses = ((critic(flights.inputs[rows]) - flights.rooms_to_come[rows]) ** 2).mean()
+            wrong_guesses = ((critic(critic_inputs[rows]) - flights.rooms_to_come[rows]) ** 2).mean()
 
             learner.zero_grad()
             (wrong_decisions + 0.5 * wrong_guesses).backward()

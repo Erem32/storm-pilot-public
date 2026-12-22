@@ -25,8 +25,15 @@ SMALLEST_PROGRESS = 0.4  # metres that count as getting further
 
 
 class Flight:
-    def __init__(self, pilot, courses: list[Course], course_of: np.ndarray, sight: Sight = NORMAL):
-        """course_of says for every drone which of the courses it flies."""
+    def __init__(
+        self,
+        pilot,
+        courses: list[Course],
+        course_of: np.ndarray,
+        sight: Sight = NORMAL,
+        start_at: np.ndarray | None = None,
+    ):
+        """course_of says for every drone which of the courses it flies. Normally, all start at the same place."""
         count = len(course_of)
         self.pilot = pilot
         self.sight = sight
@@ -36,10 +43,13 @@ class Flight:
 
         # Only drones that are still flying. All of these arrays get shorter when drones crash.
         self.drones = drones_at_start(count)
+        if start_at is not None:
+            self.drones.position = start_at
         self.numbers = np.arange(count)  # who is in which row
         self.course_of = course_of
         self.checkpoint = np.full(count, START[0], np.float32)
         self.checkpoint_moment = np.zeros(count, int)
+        self.air_push = np.zeros((count, 3), np.float32)  # on average during the last moment
 
         # The results of all drones. These arrays keep their length.
         self.furthest = np.full(count, START[0], np.float32)  # metres
@@ -51,12 +61,14 @@ class Flight:
     def next_moment(self) -> None:
         near = boxes_near(self.boxes, self.course_of, self.drones.position[:, 0])
         self.lasers = look(self.drones.position, near, self.sight)
-        self.wish = self.pilot(all_inputs(self.drones, self.lasers), self.numbers)
+        feeling = self.air_push if self.sight.feels_air else None
+        self.wish = self.pilot(all_inputs(self.drones, self.lasers, feeling), self.numbers)
         wind = self.winds.at(self.moment / MOMENTS_PER_SECOND, self.course_of, self.drones.position[:, 0])
         self.moment += 1
+        self.air_push = np.zeros_like(self.air_push)
         for _ in range(STEPS_PER_MOMENT):
             power, top = steer(self.wish, self.drones.velocity)
-            move(self.drones, power, top, wind)
+            self.air_push += move(self.drones, power, top, wind) / STEPS_PER_MOMENT
             touched = what_it_touches(self.drones.position, near)
             self._end(touched != NOTHING, CRASHED, touched)
             self._end(self.drones.position[:, 0] >= FINISH, FINISHED)
@@ -72,6 +84,7 @@ class Flight:
         self.course_of = self.course_of[flying]
         self.checkpoint = self.checkpoint[flying]
         self.checkpoint_moment = self.checkpoint_moment[flying]
+        self.air_push = self.air_push[flying]
 
     def ranking(self) -> np.ndarray:
         """The numbers of all drones, the best first. Further is better, and at the same distance faster is better."""

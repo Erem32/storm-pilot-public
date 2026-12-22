@@ -5,6 +5,7 @@ import argparse
 import numpy as np
 
 from storm_pilot.final import make_final_table, show
+from storm_pilot.flights.limit import what_is_possible
 from storm_pilot.flights.measure import EASY, MEDIUM, SHOW, TIGHT, measure_pilot
 from storm_pilot.flights.record import record
 from storm_pilot.flights.race import save_race
@@ -17,6 +18,8 @@ from storm_pilot.training.compare import compare_sights
 from storm_pilot.training.run import Settings, load_best, train
 from storm_pilot.website import publish
 from storm_pilot.world.course import TIGHTEST_GAP, WIDEST_GAP, build_course
+from storm_pilot.world.drone import spread_out
+from storm_pilot.world.wind import BREEZE, STORM
 
 PILOTS = ["straight", "rules", "brain"]
 BRAIN_HELP = "for --pilot brain: the name of a training run, or a number for a random brain"
@@ -30,14 +33,14 @@ def get_pilot(arguments, count: int):
         return follow_rules, NORMAL
     if arguments.brain.isdigit():
         return BrainPilot(random_brains(count, np.random.default_rng(int(arguments.brain)))), NORMAL
-    best, sight = load_best(arguments.brain)
-    return BrainPilot(best[None], brain_of=np.zeros(count, int)), sight
+    return load_best(arguments.brain)
 
 
 def fly(arguments) -> None:
     course = build_course(arguments.seed, arguments.gap, arguments.wind)
     pilot, sight = get_pilot(arguments, arguments.count)
-    header, arrays = record(pilot, course, arguments.count, sight)
+    start_at = spread_out(arguments.count) if arguments.spread else None
+    header, arrays = record(pilot, course, arguments.count, sight, start_at=start_at)
     who = f"brain-{arguments.brain}" if arguments.pilot == "brain" else arguments.pilot
     name = arguments.name or f"{who}-{arguments.seed}"
     folder = save_flight(name, {"pilot": arguments.pilot, **header}, arrays)
@@ -68,14 +71,39 @@ def measure(arguments) -> None:
         print("         lost at: " + ", ".join(f"{kind} {part:.0%}" for kind, part in lost))
 
 
+def limit(arguments) -> None:
+    results = what_is_possible(arguments.courses, arguments.processes)
+    print(f"A pilot that knows the map and the wind finishes this part of {arguments.courses} courses:")
+    for wind in (0, BREEZE, STORM):
+        parts = [f"{results[wind, gap]:.0%} with {gap} m gaps" for gap in (EASY, MEDIUM, TIGHT)]
+        print(f"  {wind:2g} m/s wind: " + ", ".join(parts))
+
+
 def _settings(arguments) -> Settings:
     return Settings(**{name: value for name, value in vars(arguments).items() if name != "run"})
+
+
+def make_table(arguments) -> None:
+    methods = {
+        "rules": ["rules"],
+        "evolution": arguments.evolution,
+        "deep learning": arguments.rival,
+        "champion": arguments.champion,
+    }
+    show(make_final_table(methods, arguments.processes))
+
+
+def train_the_champion(arguments) -> None:
+    from storm_pilot.training.champion import ChampionSettings, train_champion  # needs PyTorch, like the rival
+
+    chosen = {key: getattr(arguments, key) for key in ("name", "rounds", "seed", "wind", "device", "drones")}
+    train_champion(ChampionSettings(**chosen, layers=(arguments.cells, arguments.cells)))
 
 
 def train_rival(arguments) -> None:
     from storm_pilot.training.ppo import PpoSettings, train_ppo  # loading PyTorch takes seconds, so only when needed
 
-    options = {key: getattr(arguments, key) for key in ("name", "rounds", "seed", "cells", "wind")}
+    options = {key: getattr(arguments, key) for key in ("name", "rounds", "seed", "cells", "wind", "sight")}
     train_ppo(PpoSettings(**options))
 
 
@@ -87,6 +115,7 @@ def main() -> None:
     command.add_argument("--pilot", choices=PILOTS, default="straight")
     command.add_argument("--brain", default="1", help=BRAIN_HELP)
     command.add_argument("--count", type=int, default=1, help="how many drones, for --pilot brain")
+    command.add_argument("--spread", action="store_true", help="start at different places. Else, copies fly the same way")
     command.add_argument("--seed", type=int, default=1, help="the same seed always gives the same course")
     command.add_argument("--wind", type=float, default=0, help="metres per second on average. 5 is a breeze, 10 a storm")
     command.add_argument("--gap", type=float, default=2.5, help=f"metres, {WIDEST_GAP} is easy, {TIGHTEST_GAP} is hard")
@@ -100,6 +129,11 @@ def main() -> None:
     command.add_argument("--courses", type=int, default=200)
     command.set_defaults(run=measure)
 
+    command = commands.add_parser("limit", help="how many courses are possible at all? A cheating pilot tries them")
+    command.add_argument("--courses", type=int, default=400)
+    command.add_argument("--processes", type=int, default=Settings.processes)
+    command.set_defaults(run=limit)
+
     command = commands.add_parser("train", help="let 500 brains learn")
     command.add_argument("name", help="folder in runs/ for this training run")
     command.add_argument("--generations", type=int, default=Settings.generations)
@@ -110,11 +144,22 @@ def main() -> None:
     command.add_argument("--processes", type=int, default=Settings.processes)
     command.set_defaults(run=lambda arguments: train(_settings(arguments)))
 
+    command = commands.add_parser("train-champion", help="the best drone we can train, on the graphics card")
+    command.add_argument("name", help="where to save it, in runs/")
+    command.add_argument("--rounds", type=int, default=600)
+    command.add_argument("--seed", type=int, default=1)
+    command.add_argument("--wind", type=float, default=STORM, help="metres per second on average, at the hardest")
+    command.add_argument("--cells", type=int, default=128, help="in each of the two layers")
+    command.add_argument("--drones", type=int, default=32_768, help="how many fly at once")
+    command.add_argument("--device", default="cuda", help="cpu also works, but is far too slow for a real training")
+    command.set_defaults(run=train_the_champion)
+
     command = commands.add_parser("train-rival", help="let one brain learn with deep learning (PPO). Needs PyTorch")
     command.add_argument("name", help="folder in runs/ for this training run")
     command.add_argument("--rounds", type=int, default=300)
     command.add_argument("--seed", type=int, default=1)
     command.add_argument("--cells", type=int, default=CELLS, help="size of the brain")
+    command.add_argument("--sight", choices=SIGHTS, default="normal")
     command.add_argument("--wind", type=float, default=0, help="metres per second on average. 5 is a breeze, 10 a storm")
     command.set_defaults(run=train_rival)
 
@@ -138,10 +183,9 @@ def main() -> None:
     command = commands.add_parser("final", help="compare all methods on the final courses. Possible only once")
     command.add_argument("--evolution", nargs="+", required=True, help="runs of train")
     command.add_argument("--rival", nargs="+", required=True, help="runs of train-rival")
+    command.add_argument("--champion", nargs="+", required=True, help="runs of train-champion")
     command.add_argument("--processes", type=int, default=Settings.processes)
-    command.set_defaults(
-        run=lambda arguments: show(make_final_table(arguments.evolution, arguments.rival, arguments.processes))
-    )
+    command.set_defaults(run=make_table)
 
     command = commands.add_parser("publish", help="copy a finished training run to the public page")
     command.add_argument("name")

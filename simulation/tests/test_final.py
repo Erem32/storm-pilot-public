@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from storm_pilot import final
-from storm_pilot.pilots.brain import random_brains
+from storm_pilot.pilots.brain import BrainPilot, random_brains
 from storm_pilot.senses.lasers import NORMAL
 
 
@@ -11,13 +11,14 @@ def test_the_final_table_can_only_be_made_once(tmp_path, monkeypatch):
     monkeypatch.setattr(final, "ProcessPoolExecutor", InThisProcess)
     monkeypatch.setattr(final, "COURSES", 4)
     monkeypatch.setattr(final, "FINAL", 0)  # not the real ones, not even here
-    monkeypatch.setattr(final, "load_best", lambda run: (random_brains(1, np.random.default_rng(0))[0], NORMAL))
+    monkeypatch.setattr(final, "load_best", lambda run: (BrainPilot(random_brains(1, np.random.default_rng(0))), NORMAL))
 
-    table = final.make_final_table(["a", "b"], ["c"], processes=1)
+    methods = {"rules": ["rules"], "evolution": ["a", "b"]}
+    table = final.make_final_table(methods, processes=1)
     assert len(table["evolution"]["storm"]["tight"]) == 2
     assert len(table["rules"]["calm"]["easy"]) == 1
     with pytest.raises(SystemExit, match="only be used once"):
-        final.make_final_table(["a", "b"], ["c"], processes=1)
+        final.make_final_table(methods, processes=1)
 
 
 class InThisProcess:

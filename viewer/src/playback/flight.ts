@@ -49,8 +49,16 @@ export interface Flight extends Header {
   // The rest is only saved for the watched drones.
   laserMetres: Float32Array; // one number per laser
   feels: Float32Array; // 6 numbers: speed forward, left, up in m/s, lean in degrees, metres left of the middle, height
+  airPush?: Float32Array; // 3 numbers: forward, left, up. Only for drones that feel the air
   cells?: Float32Array; // one number from -1 to 1 per cell, only for pilots with a brain
   wish: Float32Array; // 3 numbers: how fast it wants to go forward, left, up in m/s
+}
+
+/** Most lasers form a grid, seen from the drone. Only the last two are extra: they look up and down. */
+export function laserGrid({ directions }: Flight['lasers']): { rows: number; columns: number } {
+  const inGrid = directions.slice(0, -2);
+  const rows = new Set(inGrid.map(([, , up]) => up.toFixed(2))).size;
+  return { rows, columns: inGrid.length / rows };
 }
 
 /** Something you can choose to watch: one flight, or a training run with a flight for some of its generations. */
@@ -97,6 +105,7 @@ export async function loadFlight(folder: string): Promise<Flight> {
     rotation: arrays.rotation,
     laserMetres: arrays.lasers,
     feels: arrays.feels,
+    airPush: arrays.air_push,
     cells: arrays.cells,
     wish: arrays.wish,
   };

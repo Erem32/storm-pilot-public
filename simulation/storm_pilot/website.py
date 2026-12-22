@@ -4,11 +4,8 @@ import json
 import shutil
 from pathlib import Path
 
-import numpy as np
-
 from storm_pilot.flights.measure import EASY, MEDIUM, TIGHT, measure_pilot
 from storm_pilot.flights.save import RUNS
-from storm_pilot.pilots.brain import BrainPilot
 from storm_pilot.pilots.rules import follow_rules
 from storm_pilot.senses.lasers import NORMAL
 from storm_pilot.training.compare import SIGHTS_TABLE
@@ -26,12 +23,12 @@ def publish(run: str) -> None:
     for file, how in [(SIGHTS_TABLE, "run compare-sights"), (VIDEO, "open /film.html?film=learning in the viewer")]:
         if not file.exists():
             raise SystemExit(f"{file} is missing. To make it, {how}.")
-    brain, sight = load_best(run)
+    pilot, sight = load_best(run)
     results = {
         "generations": copy_generations(RUNS / run, DATA),
         "courses": COURSES,
         "gaps": GAPS,
-        "ai": _finished(BrainPilot(brain[None], brain_of=np.zeros(COURSES, int)), sight),
+        "ai": _finished(pilot, sight),
         "rules": _finished(follow_rules, NORMAL),
         "sights": _only_finished(json.loads(SIGHTS_TABLE.read_text(encoding="utf-8"))),
     }

@@ -42,6 +42,26 @@ export const FILMS: Record<string, Shot[]> = {
       text: 'They learned it by crashing.',
     },
   ],
+  // The two recordings for the portfolio: the same course, the same storm and the same 500 starting places.
+  before: [
+    {
+      flight: 'before',
+      from: 0,
+      seconds: 9,
+      title: 'Before: 500 random brains',
+      text: 'Nobody told them how to fly. The blue lines are the wind.',
+    },
+  ],
+  after: [
+    {
+      flight: 'after',
+      from: 0,
+      seconds: 18,
+      speed: 1.5,
+      title: 'After: 500 copies of the best drone',
+      text: 'The same course and the same storm. It has never practised here.',
+    },
+  ],
   storm: [
     {
       flight: 'storm/generation-0001',

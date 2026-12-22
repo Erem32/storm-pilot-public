@@ -11,7 +11,6 @@ import numpy as np
 
 from storm_pilot.flights.measure import EASY, FINAL, MEDIUM, TIGHT, measure_pilot
 from storm_pilot.flights.save import RUNS
-from storm_pilot.pilots.brain import BrainPilot
 from storm_pilot.pilots.rules import follow_rules
 from storm_pilot.senses.lasers import NORMAL
 from storm_pilot.training.run import load_best
@@ -22,11 +21,10 @@ GAPS = {"easy": EASY, "medium": MEDIUM, "tight": TIGHT}
 WINDS = {"calm": 0, "storm": 10}  # metres per second
 
 
-def make_final_table(evolution: list[str], rival: list[str], processes: int) -> dict:
-    """evolution and rival are training runs. Returns [method][wind][gap] with one number for each run."""
+def make_final_table(methods: dict[str, list[str]], processes: int) -> dict:
+    """methods has the training runs of each method. Returns [method][wind][gap] with one number for each run."""
     if TABLE.exists():
         raise SystemExit(f"{TABLE} already exists. The final courses may only be used once.")
-    methods = {"rules": ["rules"], "evolution": evolution, "deep learning": rival}
     jobs = [(run, wind, gap) for runs in methods.values() for run in runs for wind in WINDS for gap in GAPS]
     with ProcessPoolExecutor(processes) as pool:
         finished = dict(zip(jobs, pool.map(_measure, *zip(*jobs))))
@@ -50,8 +48,7 @@ def show(table: dict) -> None:
 def _measure(run: str, wind: str, gap: str) -> float:
     pilot, sight = follow_rules, NORMAL
     if run != "rules":
-        brain, sight = load_best(run)
-        pilot = BrainPilot(brain[None], brain_of=np.zeros(COURSES, int))
+        pilot, sight = load_best(run)
     return measure_pilot(pilot, GAPS[gap], COURSES, first_seed=FINAL, sight=sight, wind=WINDS[wind]).finished
 
 

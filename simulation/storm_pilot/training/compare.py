@@ -11,7 +11,6 @@ import numpy as np
 
 from storm_pilot.flights.measure import EASY, MEDIUM, TIGHT, measure_pilot
 from storm_pilot.flights.save import RUNS
-from storm_pilot.pilots.brain import BrainPilot
 from storm_pilot.training.run import Settings, load_best, train
 
 GAPS = {"easy": EASY, "medium": MEDIUM, "tight": TIGHT}
@@ -46,8 +45,7 @@ def _train_and_measure(settings: Settings) -> dict[str, dict]:
         print(f"--- {settings.name}", flush=True)
         if not (folder / "best.npy").exists():
             train(settings)
-        best, sight = load_best(settings.name)
-        pilot = BrainPilot(best[None], brain_of=np.zeros(COURSES, int))
+        pilot, sight = load_best(settings.name)
         scores = {name: asdict(measure_pilot(pilot, gap, COURSES, sight=sight)) for name, gap in GAPS.items()}
         saved.write_text(json.dumps(scores), encoding="utf-8")
     return json.loads(saved.read_text(encoding="utf-8"))

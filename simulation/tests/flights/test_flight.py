@@ -1,12 +1,13 @@
 import numpy as np
 import pytest
 
-from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, STUCK, Flight
+from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, FLYING, STUCK, Flight
 from storm_pilot.flights.record import record
 from storm_pilot.pilots.brain import BrainPilot, random_brains
 from storm_pilot.pilots.straight import straight_ahead
 from storm_pilot.world.corridor import HEIGHT, LENGTH, WIDTH
 from storm_pilot.world.course import NO_BOX, Course, build_course
+from storm_pilot.world.drone import spread_out
 
 
 def empty_course():
@@ -90,3 +91,11 @@ def test_a_recorded_swarm_can_be_looked_into():
     assert arrays["position"].shape == (moments, 40, 3)
     assert arrays["lasers"].shape == (moments, len(header["watched"]), 17)
     assert arrays["cells"].shape == (moments, len(header["watched"]), 8)
+
+
+def test_a_swarm_can_start_at_different_places():
+    places = spread_out(50)
+    flight = Flight(straight_ahead, [build_course(1, 3.2)], np.zeros(50, int), start_at=places)
+    assert len(np.unique(places, axis=0)) == 50
+    flight.next_moment()
+    assert (flight.ending == FLYING).all(), "nobody starts inside a wall"

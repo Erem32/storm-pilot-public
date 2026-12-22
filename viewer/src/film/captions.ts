@@ -1,5 +1,5 @@
 /** Everything flat in a film: title, counter, and what the yellow drone sees. Drawn over the 3D picture. */
-import type { Flight } from '../playback/flight';
+import { laserGrid, type Flight } from '../playback/flight';
 import { distanceColor } from '../scene/lasers';
 import type { Shot } from './films';
 
@@ -36,19 +36,20 @@ export function drawCaptions(paint: CanvasRenderingContext2D, shot: Shot, flight
 /** The same grid as in the panel of the viewer. */
 function drawSight(paint: CanvasRenderingContext2D, flight: Flight, watched: number, moment: number) {
   const { directions, range } = flight.lasers;
-  const columns = (directions.length - 2) / 3;
+  const { rows, columns } = laserGrid(flight.lasers);
   const box = 330 / columns;
+  const space = columns > 9 ? 2 : 4; // between the boxes
   const left = paint.canvas.width - 410;
   paint.fillStyle = 'rgb(29 16 18 / 85%)';
-  paint.fillRect(left - 24, 48, 330 + 48, box * 3 + 96);
+  paint.fillRect(left - 24, 48, 330 + 48, box * rows + 96);
   paint.font = `600 24px ${FONT}`;
   paint.fillStyle = '#ffc14d';
   paint.fillText('What the yellow drone sees', left, 90);
 
   const row = (moment * flight.watched.length + watched) * directions.length;
-  for (let laser = 0; laser < columns * 3; laser++) {
+  for (let laser = 0; laser < columns * rows; laser++) {
     const metres = flight.laserMetres[row + laser];
     paint.fillStyle = distanceColor(metres, range).getStyle();
-    paint.fillRect(left + (laser % columns) * box, 114 + Math.floor(laser / columns) * box, box - 4, box - 4);
+    paint.fillRect(left + (laser % columns) * box, 114 + Math.floor(laser / columns) * box, box - space, box - space);
   }
 }

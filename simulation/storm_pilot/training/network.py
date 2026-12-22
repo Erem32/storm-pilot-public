@@ -9,6 +9,7 @@ import torch
 from torch import nn
 
 from storm_pilot.pilots.brain import CELLS, FASTEST, OUTPUTS
+from storm_pilot.pilots.deep_brain import DeepBrainPilot
 
 
 class Actor(nn.Module):
@@ -31,13 +32,34 @@ class Actor(nn.Module):
         return torch.cat([part.detach().flatten() for part in parts]).numpy().astype(np.float32)
 
 
+class DeepActor(nn.Module):
+    """The same with several layers of cells, for the champion. A finished one flies with DeepBrainPilot."""
+
+    def __init__(self, inputs: int, layers: list[int]):
+        super().__init__()
+        sizes = [inputs, *layers, OUTPUTS]
+        self.layers = nn.ModuleList(nn.Linear(before, after) for before, after in zip(sizes, sizes[1:]))
+        with torch.no_grad():
+            self.layers[-1].weight *= 0.1  # careful at the start, like above
+            self.layers[-1].bias.zero_()
+
+    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+        for layer in self.layers:
+            inputs = torch.tanh(layer(inputs))
+        return inputs
+
+    def as_pilot(self) -> DeepBrainPilot:
+        numbers = [(layer.weight.T, layer.bias) for layer in self.layers]
+        return DeepBrainPilot([(weight.detach().cpu().numpy(), bias.detach().cpu().numpy()) for weight, bias in numbers])
+
+
 class Critic(nn.Module):
     """Guesses how many rooms a drone will still get through. It only helps while learning and never flies."""
 
-    def __init__(self, inputs: int):
+    def __init__(self, inputs: int, cells: int = 64):
         super().__init__()
         self.layers = nn.Sequential(
-            nn.Linear(inputs, 64), nn.Tanh(), nn.Linear(64, 64), nn.Tanh(), nn.Linear(64, 1)
+            nn.Linear(inputs, cells), nn.Tanh(), nn.Linear(cells, cells), nn.Tanh(), nn.Linear(cells, 1)
         )  # fmt: skip
 
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:

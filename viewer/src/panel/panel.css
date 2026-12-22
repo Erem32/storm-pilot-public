@@ -70,6 +70,12 @@ h3 b {
   border-radius: 4px;
 }
 
+#sees.many span {
+  min-height: 18px;
+  padding: 0;
+  border-radius: 2px;
+}
+
 #feels {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -80,6 +86,10 @@ h3 b {
 
 #feels dt {
   color: var(--muted);
+}
+
+#feels [hidden] {
+  display: none;
 }
 
 #feels dd {
@@ -112,6 +122,15 @@ h3 b {
   bottom: 0;
   background: var(--signal);
   border-radius: 4px;
+}
+
+#cells.many {
+  grid-template-columns: repeat(32, 1fr);
+  gap: 1px;
+}
+
+#cells.many span {
+  border: 0;
 }
 
 #cells {

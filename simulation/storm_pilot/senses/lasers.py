@@ -15,10 +15,10 @@ RANGE = 8.0  # metres. A laser that hits nothing shows this distance
 ROWS = [35, 0, -35]  # degrees up and down
 
 
-def laser_directions(columns: list[float]) -> np.ndarray:
+def laser_directions(columns: list[float], rows: list[float] = ROWS) -> np.ndarray:
     """One arrow of length 1 per laser: first the rows from top left to bottom right, then up, then down."""
     arrows = []
-    for up in np.radians(ROWS):
+    for up in np.radians(rows):
         for left in np.radians(columns):
             arrows.append([np.cos(up) * np.cos(left), np.cos(up) * np.sin(left), np.sin(up)])
     arrows += [[0, 0, 1], [0, 0, -1]]
@@ -30,17 +30,25 @@ def laser_directions(columns: list[float]) -> np.ndarray:
 
 @dataclass(frozen=True)
 class Sight:
-    """What kind of eyes a drone has."""
+    """What kind of eyes a drone has, and if it can feel how hard the air pushes it."""
 
     directions: np.ndarray
     blindfolded: bool = False
+    feels_air: bool = False
 
 
 # The columns are degrees to the left (plus) and to the right (minus).
 NORMAL = Sight(laser_directions([70, 35, 0, -35, -70]))  # 17 lasers
 MORE = Sight(laser_directions([70, 52.5, 35, 17.5, 0, -17.5, -35, -52.5, -70]))  # 29 lasers
 BLINDFOLD = Sight(NORMAL.directions, blindfolded=True)  # 17 lasers that always say "nothing there"
-SIGHTS = {"normal": NORMAL, "more": MORE, "blindfold": BLINDFOLD}
+# 93 lasers. In the middle they are close together, because of two blind spots that made drones crash:
+# - A pillar is only half a metre wide. With 17.5 degrees between two lasers, it fits between them until it's 1.6 m away.
+# - Lasers that point 25 degrees up already hit the ceiling 4 m ahead. So an opening in a corner was seen much too late.
+CHAMPION = Sight(
+    laser_directions([90, 60, 40, 24, 12, 4, 0, -4, -12, -24, -40, -60, -90], rows=[50, 25, 10, 0, -10, -25, -50]),
+    feels_air=True,
+)
+SIGHTS = {"normal": NORMAL, "more": MORE, "blindfold": BLINDFOLD, "champion": CHAMPION}
 
 
 def look(position: np.ndarray, boxes: np.ndarray, sight: Sight) -> np.ndarray:

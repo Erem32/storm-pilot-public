@@ -18,6 +18,7 @@ STEPS = {
     "rotation": 0.001,
     "lasers": 0.02,  # metres
     "feels": 0.02,  # metres, metres per second and degrees
+    "air_push": 0.02,  # metres per second, every second
     "wish": 0.02,  # metres per second
     "cells": 0.01,
     "wind": 0.02,  # metres per second

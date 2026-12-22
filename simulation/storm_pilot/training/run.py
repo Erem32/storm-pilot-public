@@ -15,7 +15,8 @@ from storm_pilot.flights.measure import CHOOSING, MEDIUM, SHOW
 from storm_pilot.flights.record import record
 from storm_pilot.flights.save import RUNS, save_flight, update_list
 from storm_pilot.pilots.brain import CELLS, BrainPilot, random_brains
-from storm_pilot.senses.inputs import FEELINGS
+from storm_pilot.pilots.deep_brain import DeepBrainPilot
+from storm_pilot.senses.inputs import inputs_of
 from storm_pilot.senses.lasers import SIGHTS, Sight
 from storm_pilot.training.evolution import PARENTS, next_generation, size_of_change
 from storm_pilot.training.ladder import Ladder
@@ -44,7 +45,7 @@ def train(settings: Settings, after_generation: Callable[[dict], None] = lambda 
     if (RUNS / settings.name).exists():
         raise SystemExit(f"runs/{settings.name} already exists. Choose another name, or delete it first.")
     random = np.random.default_rng(settings.seed)
-    inputs = len(SIGHTS[settings.sight].directions) + FEELINGS
+    inputs = inputs_of(SIGHTS[settings.sight])
     brains = random_brains(settings.brains, random, inputs, settings.cells)
     ladder = Ladder(settings.tightest, settings.wind)
     history = []
@@ -86,10 +87,14 @@ def train(settings: Settings, after_generation: Callable[[dict], None] = lambda 
     return best_brain
 
 
-def load_best(name: str) -> tuple[np.ndarray, Sight]:
-    """The best brain of a finished training run, and the eyes it was trained with."""
+def load_best(name: str) -> tuple[BrainPilot | DeepBrainPilot, Sight]:
+    """The best pilot of a finished training run, and the eyes it was trained with. It can fly any number of drones."""
     settings = json.loads((RUNS / name / "run.json").read_text(encoding="utf-8"))["settings"]
-    return np.load(RUNS / name / "best.npy"), SIGHTS[settings.get("sight", "normal")]
+    sight = SIGHTS[settings.get("sight", "normal")]
+    deep = RUNS / name / "best.npz"
+    if deep.exists():
+        return DeepBrainPilot.load(deep), sight
+    return BrainPilot(np.load(RUNS / name / "best.npy")[None]), sight
 
 
 def is_shown(generation: int) -> bool:

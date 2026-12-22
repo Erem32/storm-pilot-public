@@ -3,7 +3,11 @@
 500 simulated 3D drones learn to fly through an obstacle course. They see with lasers, crash into walls, and get better
 every generation. All of it can be watched in 3D from the first day, and later on a public page.
 
-**Now:** the final table (6.4), and the questions for the cluster (5.6). Goals 3.4 and 3.5 are still open. Finished goals have a page in [goals](goals).
+**Now:** the champion (phase 7), then the final table (6.4) and the questions for the cluster (5.6). Goal 3.5 is still
+open. Finished goals have a page in [goals](goals).
+
+**Added on 22 December:** the goal is the best possible drone, one that always gets through. And the project goes into the
+portfolio website with two recordings: how it started and what it became.
 
 How the course, the inputs and the learning work is in [DESIGN.md](DESIGN.md). What the finished page should look like:
 
@@ -94,7 +98,7 @@ At the end, visitors can play with it. **This is a finished project on its own.*
 | **3.1 Small files** | A handful of flights, packed for the web | Each one is under about 2 MB and looks the same as before |
 | **3.2 The page** | The layout from the mockup, with real numbers | Every number on it comes from a saved result |
 | **3.3 Every device** | Phone version, a normal laptop, a video where 3D doesn't work | Open it on a phone and on a laptop without a gaming graphics card |
-| **3.4 In the portfolio** | A picture first. The 3D part loads after a click | The rest of the site loads as fast as before |
+| **3.4 In the portfolio** | A project like the others, with two recordings: before and after | The rest of the site loads as fast as before |
 | **3.5 The 30-second test** | Changes after showing it to 3 people who don't program | They can say what the drones do and what they see |
 
 ## Phase 4: the storm
@@ -129,12 +133,23 @@ whole training run**.
 | **6.1 The same drone in PyTorch** | The same inputs and decisions for PPO, a common reinforcement learning method | One flight gives the same result in both |
 | **6.2 Empty corridor** | PPO learns to fly straight | It reaches the end |
 | **6.3 Obstacles** | PPO trains on the full course | It beats a random brain clearly |
-| **6.4 The final table** | Rules, evolution and PPO on courses nobody has used before | One table, whoever wins |
+| **6.4 The final table** | Rules, evolution, PPO and the champion on courses nobody has used before. Comes after phase 7 | One table, whoever wins |
 | **6.5 The race** | A last button on the website: "Race all three" | All three fly the same course at the same time |
+
+## Phase 7: the champion
+
+Until here, all pilots had the same small brain and the same eyes, to compare them fairly. Now only the result counts.
+
+| Goal | What appears | You check |
+|---|---|---|
+| **7.1 What is possible** | A cheating pilot that knows the map and the wind | If even the cheat crashes, no AI can do it |
+| **7.2 Why it fails** | A list of every crash, and one fix for each cause | The most common crash is gone afterwards |
+| **7.3 The graphics card** | The same world for 32,768 drones at once | A test flies the same drones in both worlds |
+| **7.4 The champion** | The best drone, trained with all of it | It comes close to the cheat, on unseen courses |
 
 ## Pace
 
-There are 40 goals, and 23 of them lead to the website.
+There are 44 goals, and 23 of them lead to the website.
 
 **Left out for now:** flying it yourself with the keyboard. It needs a live connection between Python and the browser, and
 nothing else depends on it. It can come after phase 2.
