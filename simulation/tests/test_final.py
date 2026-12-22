@@ -8,7 +8,7 @@ from storm_pilot.senses.lasers import NORMAL
 
 def test_the_final_table_can_only_be_made_once(tmp_path, monkeypatch):
     monkeypatch.setattr(final, "TABLE", tmp_path / "final" / "table.json")
-    monkeypatch.setattr(final, "ProcessPoolExecutor", InThisProcess)
+    monkeypatch.setattr(final, "several_programs", InThisProcess)
     monkeypatch.setattr(final, "COURSES", 4)
     monkeypatch.setattr(final, "FINAL", 0)  # not the real ones, not even here
     monkeypatch.setattr(final, "load_best", lambda run: (BrainPilot(random_brains(1, np.random.default_rng(0))), NORMAL))

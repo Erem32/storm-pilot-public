@@ -1,12 +1,12 @@
 """How many courses are possible at all? The cheating pilot tries them. See pilots/cheat.py."""
 
-from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 
 import numpy as np
 
 from storm_pilot.flights.flight import FINISHED
 from storm_pilot.flights.measure import CHECKING, EASY, MEDIUM, TIGHT
+from storm_pilot.parallel import several_programs
 from storm_pilot.pilots.cheat import Cheat
 from storm_pilot.world.course import build_course
 from storm_pilot.world.wind import BREEZE, STORM
@@ -17,7 +17,7 @@ AT_ONCE = 20  # courses per job
 def what_is_possible(count: int, processes: int) -> dict[tuple[float, float], float]:
     """Returns which part of the courses the cheat finishes, for every wind and gap."""
     results = {}
-    with ProcessPoolExecutor(processes) as pool:
+    with several_programs(processes) as pool:
         for gap in (EASY, MEDIUM, TIGHT):
             jobs = list(pool.map(_try, repeat(gap), range(0, count, AT_ONCE)))
             for number, wind in enumerate((0, BREEZE, STORM)):

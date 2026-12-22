@@ -1,11 +1,8 @@
 """One training run: fly, score, make the next generation, repeat. Everything it learns goes into runs/<name>/."""
 
 import json
-import multiprocessing
-import os
 import time
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
 from itertools import repeat
 
@@ -14,6 +11,7 @@ import numpy as np
 from storm_pilot.flights.measure import CHOOSING, MEDIUM, SHOW
 from storm_pilot.flights.record import record
 from storm_pilot.flights.save import RUNS, save_flight, update_list
+from storm_pilot.parallel import several_programs
 from storm_pilot.pilots.brain import CELLS, BrainPilot, random_brains
 from storm_pilot.pilots.deep_brain import DeepBrainPilot
 from storm_pilot.senses.inputs import inputs_of
@@ -51,9 +49,7 @@ def train(settings: Settings, after_generation: Callable[[dict], None] = lambda 
     history = []
     saving = []
 
-    # Each process does small matrix multiplications. If numpy also split those up, they would slow each other down.
-    os.environ["OPENBLAS_NUM_THREADS"] = "1"
-    with ProcessPoolExecutor(settings.processes, multiprocessing.get_context("spawn")) as pool:
+    with several_programs(settings.processes) as pool:
         for generation in range(1, settings.generations + 1):
             started = time.perf_counter()
             scores, finished = _score_in_parallel(pool, brains, ladder.next_courses(settings.courses, random), settings)

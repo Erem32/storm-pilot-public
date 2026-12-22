@@ -5,12 +5,12 @@ the pilot may only be good at these. That is why everything else is measured on 
 """
 
 import json
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
 from storm_pilot.flights.measure import EASY, FINAL, MEDIUM, TIGHT, measure_pilot
 from storm_pilot.flights.save import RUNS
+from storm_pilot.parallel import several_programs
 from storm_pilot.pilots.rules import follow_rules
 from storm_pilot.senses.lasers import NORMAL
 from storm_pilot.training.run import load_best
@@ -26,7 +26,7 @@ def make_final_table(methods: dict[str, list[str]], processes: int) -> dict:
     if TABLE.exists():
         raise SystemExit(f"{TABLE} already exists. The final courses may only be used once.")
     jobs = [(run, wind, gap) for runs in methods.values() for run in runs for wind in WINDS for gap in GAPS]
-    with ProcessPoolExecutor(processes) as pool:
+    with several_programs(processes) as pool:
         finished = dict(zip(jobs, pool.map(_measure, *zip(*jobs))))
     table = {
         method: {wind: {gap: [finished[run, wind, gap] for run in runs] for gap in GAPS} for wind in WINDS}
