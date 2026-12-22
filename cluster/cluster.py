@@ -1,6 +1,6 @@
 """Starts the whole Kubernetes cluster on this PC. It needs Docker Desktop and nothing else.
 
-    python cluster/cluster.py start     create the cluster, or update it after a change
+    python cluster/cluster.py start     create the cluster, update it after a change, or bring it back after a restart of the PC
     python cluster/cluster.py add       put all experiments into the queue
     python cluster/cluster.py table     show the results so far
     python cluster/cluster.py stop      stop it. The results stay, and start brings it back
@@ -48,6 +48,9 @@ def create_container() -> None:
         "-p", "127.0.0.1:6550:6443",
         "-p", "127.0.0.1:3000:30300",
         K3S, "server", "--disable=traefik", "--disable=metrics-server", "--tls-san=127.0.0.1",
+        # Docker may give the container another address after a restart. The part for network rules then stops everything, and
+        # we have no such rules.
+        "--disable-network-policy",
     )  # fmt: skip
 
 
