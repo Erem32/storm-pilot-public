@@ -2,6 +2,7 @@
 import { flightName, listEntries, type Entry } from './flight';
 
 const LOOK_AGAIN = 2000; // milliseconds
+const WATCH_AT_LEAST = 8000; // milliseconds before it goes on to a newer generation
 
 export function createPicker(open: (flight: string) => Promise<void>, flightIsOver: () => boolean) {
   const select = document.querySelector<HTMLSelectElement>('#flight')!;
@@ -10,13 +11,15 @@ export function createPicker(open: (flight: string) => Promise<void>, flightIsOv
   let entries: Entry[] = [];
   let chosen = ''; // name of the entry
   let generation: number | undefined;
-  let followNewest = true; // until somebody clicks on a generation
+  let followNewest = true; // until somebody clicks on an older generation
+  let openedAt = 0;
 
   const entry = () => entries.find(({ name }) => name === chosen);
 
   async function watch(name: string, newGeneration?: number) {
     chosen = name;
     generation = newGeneration ?? entry()?.generations.at(-1);
+    openedAt = performance.now();
     drawButtons();
     await open(flightName(entry()!, generation));
   }
@@ -38,13 +41,18 @@ export function createPicker(open: (flight: string) => Promise<void>, flightIsOv
     buttons.replaceChildren(...(numbers.length ? ['Generation', ...numbers] : []));
   }
 
-  /** While a training is running, new generations appear by themselves. */
+  /** While a training is running, new runs and new generations open by themselves. */
   async function lookForNew() {
-    const before = JSON.stringify(entries);
+    const before = entries;
     entries = await listEntries();
-    if (JSON.stringify(entries) !== before) drawButtons();
+    if (JSON.stringify(entries) !== JSON.stringify(before)) drawButtons();
+    if (!followNewest || entries.length === 0) return;
+
+    const isNew = !before.some(({ name }) => name === entries[0].name);
+    if (isNew) return watch(entries[0].name);
     const newest = entry()?.generations.at(-1);
-    if (followNewest && newest !== generation && flightIsOver()) await watch(chosen, newest);
+    const seenEnough = flightIsOver() || performance.now() - openedAt > WATCH_AT_LEAST;
+    if (newest !== generation && seenEnough) await watch(chosen, newest);
   }
 
   select.addEventListener('change', () => {

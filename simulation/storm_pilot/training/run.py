@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
-from storm_pilot.flights.measure import SHOW, TRAINING
+from storm_pilot.flights.measure import CHOOSING, SHOW, TRAINING
 from storm_pilot.flights.record import record
 from storm_pilot.flights.save import RUNS, save_flight, update_list
 from storm_pilot.pilots.brain import BrainPilot, random_brains
@@ -29,7 +29,7 @@ class Settings:
 
 
 def train(settings: Settings) -> np.ndarray:
-    """Returns the last generation of brains."""
+    """Returns the best brain."""
     if (RUNS / settings.name).exists():
         raise SystemExit(f"runs/{settings.name} already exists. Choose another name, or delete it first.")
     random = np.random.default_rng(settings.seed)
@@ -64,9 +64,10 @@ def train(settings: Settings) -> np.ndarray:
                 brains = next_generation(brains, scores, size_of_change(generation), random)
         for job in saving:
             job.get()  # waits for it, and shows its error if it had one
-    np.save(RUNS / settings.name / "brains.npy", brains)
+        best_brain = _choose_best(pool, brains[np.argsort(-scores, kind="stable")[:PARENTS]], settings)
+    np.save(RUNS / settings.name / "best.npy", best_brain)
     update_list()
-    return brains
+    return best_brain
 
 
 def is_shown(generation: int) -> bool:
@@ -79,6 +80,13 @@ def _score_in_parallel(pool, brains, courses, processes):
     jobs = [(group, courses) for group in np.array_split(brains, processes * 3)]
     results = pool.starmap(score_brains, jobs, chunksize=1)
     return np.concatenate([scores for scores, _ in results]), np.concatenate([finished for _, finished in results])
+
+
+def _choose_best(pool, candidates, settings):
+    """The last score came from only 6 courses, so its winner may just be lucky. This lets the best 40 fly 50 new ones."""
+    courses = [build_course(CHOOSING + number, settings.gap) for number in range(50)]
+    scores, _ = _score_in_parallel(pool, candidates, courses, settings.processes)
+    return candidates[scores.argmax()]
 
 
 def _save_for_viewer(settings, generation, brains):
