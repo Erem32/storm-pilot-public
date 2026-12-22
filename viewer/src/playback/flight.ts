@@ -7,11 +7,31 @@ export interface Corridor {
   room_length: number;
 }
 
+/** The lowest x, y, z and the highest x, y, z. */
+export type Box = [number, number, number, number, number, number];
+
+export interface Course {
+  seed: number;
+  gap: number;
+  obstacles: string[];
+  boxes: Box[];
+}
+
+export interface Result {
+  ending: 'finished' | 'crashed' | 'stuck' | 'too slow';
+  moment: number;
+  metres: number;
+  into?: string;
+  room?: number;
+}
+
 interface Header {
   name: string;
   pilot: string;
   moments_per_second: number;
   corridor: Corridor;
+  course: Course;
+  results: Result[]; // one for every drone
   arrays: { name: string; shape: number[] }[];
 }
 

@@ -1,0 +1,90 @@
+"""Flies one course and writes down every moment, so the viewer can draw it."""
+
+import numpy as np
+
+from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, FLYING, MOMENTS_PER_SECOND, STEPS_PER_MOMENT, Flight
+from storm_pilot.world import corridor
+from storm_pilot.world.corridor import ROOM_LENGTH
+from storm_pilot.world.course import NO_BOX, Course, boxes_near
+from storm_pilot.world.crash import NAMES, OBSTACLE
+from storm_pilot.world.wreck import fall, start_tumbling
+
+AFTER_THE_END = 2 * MOMENTS_PER_SECOND  # keep recording until the last wreck lies still
+
+
+def record(pilot, course: Course, count: int = 1) -> tuple[dict, dict]:
+    """Returns the header and the arrays of the flight. Arrays are sorted as [moment, drone, number]."""
+    flight = Flight(pilot, [course], course_of=np.zeros(count, int))
+    everyone = flight.drones.copy()  # all drones, also those that are out
+    wreck_numbers = np.zeros(0, int)
+    wrecks = everyone.pick(wreck_numbers)
+    moments = [everyone.copy()]
+
+    while len(flight.numbers) or flight.moment < flight.ended_at.max() + AFTER_THE_END:
+        if len(flight.numbers):
+            flight.next_moment()
+        else:
+            flight.moment += 1
+        for _ in range(STEPS_PER_MOMENT):
+            fall(wrecks, boxes_near(flight.boxes, np.zeros(len(wreck_numbers), int), wrecks.position[:, 0]))
+        _copy(flight.drones, everyone, flight.numbers)
+        _copy(wrecks, everyone, wreck_numbers)
+
+        ending = flight.ending[flight.numbers]
+        ended = flight.numbers[ending != FLYING]
+        everyone.position[ended] = flight.end_position[ended]  # exactly where it happened
+        new_wrecks = flight.numbers[(ending != FLYING) & (ending != FINISHED)]
+        if len(new_wrecks):
+            broken = everyone.pick(new_wrecks)
+            start_tumbling(broken)
+            wrecks.add(broken)
+            wreck_numbers = np.concatenate([wreck_numbers, new_wrecks])
+        flight.remove_ended()
+        moments.append(everyone.copy())
+
+    arrays = {
+        "position": np.stack([drones.position for drones in moments]),
+        "rotation": np.stack([drones.rotation for drones in moments]),
+    }
+    return _header(flight, course), arrays
+
+
+def _copy(some, everyone, numbers) -> None:
+    """Writes the drones of a small group back into the big group."""
+    everyone.position[numbers] = some.position
+    everyone.velocity[numbers] = some.velocity
+    everyone.rotation[numbers] = some.rotation
+
+
+def _header(flight: Flight, course: Course) -> dict:
+    return {
+        "moments_per_second": MOMENTS_PER_SECOND,
+        "corridor": {
+            "length": corridor.LENGTH,
+            "width": corridor.WIDTH,
+            "height": corridor.HEIGHT,
+            "room_length": corridor.ROOM_LENGTH,
+        },
+        "course": {
+            "seed": course.seed,
+            "gap": course.gap,
+            "obstacles": course.obstacles,
+            "boxes": [box.tolist() for box in course.boxes.reshape(-1, 6) if box[0] != NO_BOX[0]],
+        },
+        "results": [_result(flight, course, number) for number in range(len(flight.ending))],
+    }
+
+
+def _result(flight: Flight, course: Course, number: int) -> dict:
+    metres = float(flight.furthest[number])
+    result = {
+        "ending": ENDINGS[flight.ending[number]],
+        "moment": int(flight.ended_at[number]),
+        "metres": round(metres, 2),
+    }
+    if flight.ending[number] == CRASHED:
+        room = int(metres // ROOM_LENGTH)
+        touched = flight.touched[number]
+        result["into"] = course.obstacles[room] if touched == OBSTACLE else NAMES[touched]
+        result["room"] = room + 1  # people count from 1
+    return result

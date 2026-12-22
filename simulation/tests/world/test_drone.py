@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from storm_pilot.world.autopilot import steer
-from storm_pilot.world.drone import RADIUS, drones_at_start, move, stop_at_floor
+from storm_pilot.world.drone import drones_at_start, move
 from storm_pilot.world.rotation import UP, rotate
 
 MOTORS_OFF = np.zeros((1, 1), np.float32)
@@ -31,13 +31,6 @@ def test_it_falls_almost_as_far_as_the_school_formula_says():
     # The formula ignores air, and the air slows our drone down. After one second that is about half a metre.
     formula = 0.5 * 9.81 * 1**2
     assert formula - 0.6 < fallen < formula
-
-
-def test_it_stops_on_the_floor():
-    drones = drop(steps=60, start_height=2.0)
-    stop_at_floor(drones)
-    assert drones.position[0, 2] == pytest.approx(RADIUS)
-    assert np.all(drones.velocity == 0)
 
 
 def test_it_hovers_when_the_wish_is_zero():

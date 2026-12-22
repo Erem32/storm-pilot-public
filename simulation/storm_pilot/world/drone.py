@@ -22,6 +22,19 @@ class Drones:
     rotation: np.ndarray  # a quaternion: w, x, y, z. Level is 1, 0, 0, 0
     spin: np.ndarray  # how fast it turns around its own three axes
 
+    def pick(self, rows: np.ndarray) -> "Drones":
+        """A copy with only some of the drones. rows are row numbers, or one True or False per drone."""
+        return Drones(self.position[rows], self.velocity[rows], self.rotation[rows], self.spin[rows])
+
+    def copy(self) -> "Drones":
+        return Drones(self.position.copy(), self.velocity.copy(), self.rotation.copy(), self.spin.copy())
+
+    def add(self, more: "Drones") -> None:
+        self.position = np.concatenate([self.position, more.position])
+        self.velocity = np.concatenate([self.velocity, more.velocity])
+        self.rotation = np.concatenate([self.rotation, more.rotation])
+        self.spin = np.concatenate([self.spin, more.spin])
+
 
 def drones_at_start(count: int) -> Drones:
     return Drones(
@@ -50,9 +63,3 @@ def lean_towards(drones: Drones, top: np.ndarray) -> None:
     wrong_by = cross(UP, rotate_back(drones.rotation, top))
     drones.spin = drones.spin + np.float32(0.2) * (8 * wrong_by - drones.spin)
     drones.rotation = turn(drones.rotation, drones.spin, TIME_STEP)
-
-
-def stop_at_floor(drones: Drones) -> None:
-    landed = drones.position[:, 2] < RADIUS
-    drones.position[landed, 2] = RADIUS
-    drones.velocity[landed] = 0

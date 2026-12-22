@@ -3,8 +3,12 @@ import * as THREE from 'three';
 import type { Flight } from '../playback/flight';
 import { droneShape } from './droneModel';
 
+const FLYING = new THREE.Color('#ffffff');
+const OUT = new THREE.Color('#ff3b3b');
+const FINISHED = new THREE.Color('#8fd19e');
+
 export function drawDrones(flight: Flight) {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#ff8a80' });
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   const mesh = new THREE.InstancedMesh(droneShape(), material, flight.drones);
   mesh.frustumCulled = false; // the drones move, so three.js can't know in advance where they are
 
@@ -22,6 +26,12 @@ export function drawDrones(flight: Flight) {
   function readRotation(target: THREE.Quaternion, moment: number, drone: number) {
     const i = (moment * flight.drones + drone) * 4;
     target.set(flight.rotation[i + 1], flight.rotation[i + 2], flight.rotation[i + 3], flight.rotation[i]);
+  }
+
+  function colorOf(drone: number, moment: number): THREE.Color {
+    const result = flight.results[drone];
+    if (moment < result.moment) return FLYING;
+    return result.ending === 'finished' ? FINISHED : OUT;
   }
 
   /** Where one drone is. Between two saved moments, it is on the straight line from one to the next. */
@@ -44,8 +54,10 @@ export function drawDrones(flight: Flight) {
       position.lerp(nextPosition, part);
       rotation.slerp(nextRotation, part);
       mesh.setMatrixAt(drone, place.compose(position, rotation, size));
+      mesh.setColorAt(drone, colorOf(drone, moment));
     }
     mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor!.needsUpdate = true;
   }
 
   return { object: mesh, show, positionOf };
