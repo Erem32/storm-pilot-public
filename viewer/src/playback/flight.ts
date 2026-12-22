@@ -49,7 +49,7 @@ export interface Flight extends Header {
   // The rest is only saved for the watched drones.
   laserMetres: Float32Array; // one number per laser
   feels: Float32Array; // 6 numbers: speed forward, left, up in m/s, lean in degrees, metres left of the middle, height
-  cells?: Float32Array; // 8 numbers from -1 to 1, only for pilots with a brain
+  cells?: Float32Array; // one number from -1 to 1 per cell, only for pilots with a brain
   wish: Float32Array; // 3 numbers: how fast it wants to go forward, left, up in m/s
 }
 

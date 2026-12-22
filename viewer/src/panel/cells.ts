@@ -1,13 +1,14 @@
-/** The 8 cells of the brain. White is a positive signal, red a negative one, dark is silent. */
+/** The cells of the brain, usually 8. White is a positive signal, red a negative one, dark is silent. */
 
-export function showCells(parent: HTMLElement) {
-  const lights = Array.from({ length: 8 }, () => {
-    const cell = document.createElement('span');
-    const light = document.createElement('i');
-    cell.append(light);
-    parent.append(cell);
-    return light;
-  });
+export function showCells(parent: HTMLElement, count: number) {
+  const lights = Array.from({ length: count }, () => document.createElement('i'));
+  parent.replaceChildren(
+    ...lights.map((light) => {
+      const cell = document.createElement('span');
+      cell.append(light);
+      return cell;
+    }),
+  );
 
   return (signals: Float32Array) => {
     lights.forEach((light, i) => {

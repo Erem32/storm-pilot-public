@@ -4,6 +4,7 @@ import json
 import multiprocessing
 import os
 import time
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
 from itertools import repeat
@@ -13,7 +14,7 @@ import numpy as np
 from storm_pilot.flights.measure import CHOOSING, MEDIUM, SHOW
 from storm_pilot.flights.record import record
 from storm_pilot.flights.save import RUNS, save_flight, update_list
-from storm_pilot.pilots.brain import BrainPilot, random_brains
+from storm_pilot.pilots.brain import CELLS, BrainPilot, random_brains
 from storm_pilot.senses.inputs import FEELINGS
 from storm_pilot.senses.lasers import SIGHTS, Sight
 from storm_pilot.training.evolution import PARENTS, next_generation, size_of_change
@@ -31,18 +32,20 @@ class Settings:
     courses: int = 6  # how many courses every brain flies in each generation
     tightest: float = TIGHTEST_GAP  # metres. The training starts with wide gaps and works its way down to this
     wind: float = 0  # metres per second on average, at the end of the ladder
+    cells: int = CELLS  # the size of the brain
+    change: float = 1  # 2 changes the children twice as much
     sight: str = "normal"  # or "more" or "blindfold"
     show: bool = True  # save generations for the viewer
     processes: int = 8  # how many processor cores to use. Changes only the speed, not the result
 
 
-def train(settings: Settings) -> np.ndarray:
-    """Returns the best brain."""
+def train(settings: Settings, after_generation: Callable[[dict], None] = lambda entry: None) -> np.ndarray:
+    """Returns the best brain. after_generation gets the numbers of every generation as soon as it is done."""
     if (RUNS / settings.name).exists():
         raise SystemExit(f"runs/{settings.name} already exists. Choose another name, or delete it first.")
     random = np.random.default_rng(settings.seed)
     inputs = len(SIGHTS[settings.sight].directions) + FEELINGS
-    brains = random_brains(settings.brains, random, inputs)
+    brains = random_brains(settings.brains, random, inputs, settings.cells)
     ladder = Ladder(settings.tightest, settings.wind)
     history = []
     saving = []
@@ -71,9 +74,10 @@ def train(settings: Settings) -> np.ndarray:
                 saving.append(pool.submit(_save_for_viewer, settings, generation, brains))
             _write_progress(settings, history)
             update_list()
+            after_generation(history[-1])
             ladder.climb(history[-1]["best_finished"])
             if generation < settings.generations:
-                brains = next_generation(brains, scores, size_of_change(generation), random)
+                brains = next_generation(brains, scores, settings.change * size_of_change(generation), random)
         best_brain = _choose_best(pool, brains[best], settings)
         for job in saving:
             job.result()  # waits for it, and stops with its error if it had one

@@ -8,31 +8,37 @@ import numpy as np
 
 from storm_pilot.senses.inputs import INPUTS
 
-CELLS = 8
+CELLS = 8  # the usual number. Experiments can try others
 OUTPUTS = 3
 FASTEST = np.array([6, 4, 4], np.float32)  # metres per second forward, left and up
 
 
-def weights_needed(inputs: int = INPUTS) -> int:
-    """235 with 25 inputs. The + 1 is the bias: a number that a cell always adds."""
-    return (inputs + 1) * CELLS + (CELLS + 1) * OUTPUTS
+def weights_needed(inputs: int = INPUTS, cells: int = CELLS) -> int:
+    """235 with 25 inputs and 8 cells. The + 1 is the bias: a number that a cell always adds."""
+    return (inputs + 1) * cells + (cells + 1) * OUTPUTS
+
+
+def cells_in(weights: np.ndarray, inputs: int) -> int:
+    """How many cells a brain has follows from its number of weights. The same formula, solved for cells."""
+    return (weights.shape[-1] - OUTPUTS) // (inputs + 1 + OUTPUTS)
 
 
 def think(inputs: np.ndarray, weights: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """One row per drone in both arrays. Returns how active the 8 cells are, and the wish."""
+    """One row per drone in both arrays. Returns how active the cells are, and the wish."""
     drones, size = inputs.shape
+    count = cells_in(weights, size)
     to_cells, cell_bias, to_wish, wish_bias = np.split(
-        weights, [size * CELLS, (size + 1) * CELLS, (size + 1) * CELLS + CELLS * OUTPUTS], axis=1
+        weights, [size * count, (size + 1) * count, (size + 1) * count + count * OUTPUTS], axis=1
     )
     # Each drone has its own brain, so this is one small matrix multiplication per drone.
-    cells = np.tanh((inputs[:, None] @ to_cells.reshape(drones, size, CELLS))[:, 0] + cell_bias)
-    wish = np.tanh((cells[:, None] @ to_wish.reshape(drones, CELLS, OUTPUTS))[:, 0] + wish_bias)
+    cells = np.tanh((inputs[:, None] @ to_cells.reshape(drones, size, count))[:, 0] + cell_bias)
+    wish = np.tanh((cells[:, None] @ to_wish.reshape(drones, count, OUTPUTS))[:, 0] + wish_bias)
     return cells, wish * FASTEST
 
 
-def random_brains(count: int, random: np.random.Generator, inputs: int = INPUTS) -> np.ndarray:
+def random_brains(count: int, random: np.random.Generator, inputs: int = INPUTS, cells: int = CELLS) -> np.ndarray:
     """One brain per row. Small random weights, so no brain is extreme at the start."""
-    return (random.normal(size=(count, weights_needed(inputs))) * 0.2).astype(np.float32)
+    return (random.normal(size=(count, weights_needed(inputs, cells))) * 0.2).astype(np.float32)
 
 
 class BrainPilot:

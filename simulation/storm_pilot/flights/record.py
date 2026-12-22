@@ -3,8 +3,8 @@
 import numpy as np
 
 from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, FLYING, MOMENTS_PER_SECOND, STEPS_PER_MOMENT, Flight
-from storm_pilot.pilots.brain import CELLS, BrainPilot
-from storm_pilot.senses.inputs import for_people
+from storm_pilot.pilots.brain import BrainPilot, cells_in
+from storm_pilot.senses.inputs import FEELINGS, for_people
 from storm_pilot.senses.lasers import NORMAL, RANGE, Sight
 from storm_pilot.world import corridor
 from storm_pilot.world.corridor import ROOM_LENGTH
@@ -29,7 +29,8 @@ def record(pilot, course: Course, count: int = 1, sight: Sight = NORMAL) -> tupl
         "wish": np.zeros((count, 3), np.float32),
     }
     if isinstance(pilot, BrainPilot):
-        inside["cells"] = np.zeros((count, CELLS), np.float32)
+        cells = cells_in(pilot.brains, len(sight.directions) + FEELINGS)
+        inside["cells"] = np.zeros((count, cells), np.float32)
     inside_moments = []
 
     while len(flight.numbers) or flight.moment < flight.ended_at.max() + AFTER_THE_END:
