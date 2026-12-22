@@ -18,9 +18,9 @@ export function createStage(canvas: HTMLCanvasElement) {
   scene.add(sun);
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
-  camera.position.set(-9, -7, 7);
+  camera.position.set(0.7, -1.2, 2.8);
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(8, 0, 1.5);
+  controls.target.set(2, 0, 2);
   controls.maxPolarAngle = Math.PI * 0.48; // never below the floor
 
   function fitWindow() {

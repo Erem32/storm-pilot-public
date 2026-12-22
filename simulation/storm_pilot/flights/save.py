@@ -1,17 +1,28 @@
-"""Writes flights into runs/. This folder is the only thing Python and the viewer share."""
+"""Writes flights into runs/. This folder is the only thing Python and the viewer share.
+
+A flight is two files:
+- flight.json is the header: everything that is easy to read as text, and a list of the arrays in the other file.
+- flight.bin holds the big arrays, one after the other, as plain 32-bit numbers.
+"""
 
 import json
 from pathlib import Path
 
+import numpy as np
+
 RUNS = Path(__file__).resolve().parents[3] / "runs"
 
 
-def save_flight(name: str, header: dict, runs: Path = RUNS) -> Path:
-    """Saves one flight as runs/<name>/flight.json and adds it to the list the viewer reads."""
-    path = runs / name / "flight.json"
-    _write(path, {"name": name, **header})
+def save_flight(name: str, header: dict, arrays: dict[str, np.ndarray], runs: Path = RUNS) -> Path:
+    """Saves one flight in runs/<name>/ and adds it to the list the viewer reads."""
+    folder = runs / name
+    folder.mkdir(parents=True, exist_ok=True)
+
+    (folder / "flight.bin").write_bytes(b"".join(array.astype("<f4").tobytes() for array in arrays.values()))
+    shapes = [{"name": key, "shape": array.shape} for key, array in arrays.items()]
+    _write(folder / "flight.json", {"name": name, **header, "arrays": shapes})
     update_list(runs)
-    return path
+    return folder
 
 
 def update_list(runs: Path = RUNS) -> None:
@@ -21,5 +32,4 @@ def update_list(runs: Path = RUNS) -> None:
 
 
 def _write(path: Path, content: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(content), encoding="utf-8")

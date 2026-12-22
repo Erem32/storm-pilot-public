@@ -2,23 +2,8 @@
 
 import argparse
 
+from storm_pilot.flights.fly import fly
 from storm_pilot.flights.save import save_flight
-from storm_pilot.world import corridor
-
-
-def fly(name: str) -> None:
-    path = save_flight(
-        name,
-        {
-            "corridor": {
-                "length": corridor.LENGTH,
-                "width": corridor.WIDTH,
-                "height": corridor.HEIGHT,
-                "room_length": corridor.ROOM_LENGTH,
-            }
-        },
-    )
-    print(f"Saved {path}")
 
 
 def main() -> None:
@@ -29,7 +14,7 @@ def main() -> None:
 
     arguments = parser.parse_args()
     if arguments.command == "fly":
-        fly(arguments.name)
+        print(f"Saved {save_flight(arguments.name, *fly())}")
 
 
 if __name__ == "__main__":
