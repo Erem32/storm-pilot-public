@@ -44,6 +44,9 @@ All of them start with `simulation\.venv\Scripts\python -m storm_pilot`. Add `--
 
 To make a video, open http://localhost:5173/film.html?film=learning. It is saved in `runs/videos/`.
 
+The public page is at http://localhost:5173/website.html. `publish <run>` collects its flights and results, and
+`npm --prefix viewer run build` writes the finished page into `viewer/dist/`.
+
 ## Test it
 
 ```powershell

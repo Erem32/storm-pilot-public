@@ -1,0 +1,49 @@
+/** The public page starts here. It plays recorded flights and shows measured results. */
+import { createPlayer } from '../playback/player';
+import { drawBars, drawTable } from './bars';
+import { GAPS, loadResults, middle, type Finished, type Results } from './results';
+import { createStory } from './story';
+
+const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
+
+function showResults(results: Results) {
+  const middleOf = (sight: keyof Results['sights']) =>
+    Object.fromEntries(GAPS.map((gap) => [gap, middle(results.sights[sight], gap)])) as Finished;
+  document.querySelector('.courses')!.textContent = String(results.courses);
+  drawBars(element('against-rules'), results, ['Trained drone', results.ai], ['Rules', results.rules]);
+  drawBars(element('against-blindfold'), results, ['Lasers', middleOf('normal')], ['Blindfold', middleOf('blindfold')]);
+  drawTable(element<HTMLTableElement>('table'), results, [
+    ['Trained drone, 150 generations', results.ai],
+    ['Rules written by hand', results.rules],
+    ['17 lasers, 60 generations, middle of 5', middleOf('normal')],
+    ['29 lasers, 60 generations, middle of 5', middleOf('more')],
+    ['Blindfold, 60 generations, middle of 5', middleOf('blindfold')],
+  ]);
+}
+
+/** For devices that can't show 3D: the same flights as a video. */
+function showVideo() {
+  const video = Object.assign(document.createElement('video'), { src: 'data/learning.mp4', controls: true });
+  document.querySelector('.show')!.replaceChildren(video);
+  for (const id of ['story', 'story-label', 'colours']) element(id).hidden = true;
+}
+
+function showReplay(results: Results) {
+  const player = createPlayer({
+    scrolls: true,
+    onPicture(flight, moment) {
+      const finished = flight.results.filter((one) => one.ending === 'finished' && moment >= one.moment).length;
+      const flying = flight.results.filter((one) => moment < one.moment).length;
+      element('flying').textContent = `Flying: ${flying} of ${flight.drones}`;
+      element('finished').textContent = finished ? `Finished: ${finished}` : '';
+    },
+  });
+  player.start();
+  return createStory(results.generations, player.open).tour(0);
+}
+
+const has3D = document.createElement('canvas').getContext('webgl2') !== null;
+const results = await loadResults();
+showResults(results);
+if (has3D) await showReplay(results);
+else showVideo();

@@ -12,10 +12,10 @@ const status = document.querySelector<HTMLParagraphElement>('#status')!;
 const canvas = document.querySelector<HTMLCanvasElement>('#film')!;
 Object.assign(canvas, SIZE);
 const paint = canvas.getContext('2d')!;
-const stage = createStage(document.createElement('canvas'), SIZE);
+const stage = createStage(document.createElement('canvas'), { size: SIZE });
 
 async function filmShot(shot: Shot) {
-  const flight = await loadFlight(shot.flight);
+  const flight = await loadFlight(`/runs/${shot.flight}`);
   const world = drawWorld(flight);
   const watched = Math.max(0, flight.watched.findIndex(({ label }) => label === (shot.watched ?? 'Best')));
   const start = shot.from * flight.moments_per_second;

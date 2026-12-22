@@ -16,6 +16,7 @@ from storm_pilot.training.run import Settings, load_best, train
 
 GAPS = {"easy": EASY, "medium": MEDIUM, "tight": TIGHT}
 COURSES = 200
+SIGHTS_TABLE = RUNS / "sights" / "table.json"
 
 
 def compare_sights(seeds: int, generations: int, processes: int) -> None:
@@ -34,7 +35,7 @@ def compare_sights(seeds: int, generations: int, processes: int) -> None:
             )
             results[sight].append(_train_and_measure(settings))
         _print_table(results)
-    (RUNS / "sights" / "table.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
+    SIGHTS_TABLE.write_text(json.dumps(results, indent=1), encoding="utf-8")
 
 
 def _train_and_measure(settings: Settings) -> dict[str, dict]:

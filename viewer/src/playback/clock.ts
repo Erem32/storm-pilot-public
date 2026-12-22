@@ -2,6 +2,9 @@
 
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
 
+/** A setting of the computer, for people who feel sick when things move. */
+const wantsLessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 export function createClock() {
   const button = element<HTMLButtonElement>('play');
   const slider = element<HTMLInputElement>('time');
@@ -41,7 +44,7 @@ export function createClock() {
       momentsPerSecond = perSecond;
       moment = 0;
       slider.max = String(last);
-      setPlaying(last > 0);
+      setPlaying(last > 0 && !wantsLessMotion.matches);
     },
     finished: () => last > 0 && moment >= last,
     /** Moves the time forward and returns the moment to draw. 2.5 is halfway between moment 2 and 3. */

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Storm Pilot: 500 drones that taught themselves to fly</title>
+    <meta name="description" content="A 3D replay of 500 simulated drones learning to fly through an obstacle course." />
+    <link rel="stylesheet" href="/src/website/website.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Storm Pilot</h1>
+        <p class="lead">500 simulated drones taught themselves to fly through an obstacle course. Nobody told them how.</p>
+      </header>
+
+      <section aria-label="Replay">
+        <p class="label" id="story-label">Pick a moment in the training</p>
+        <div id="story" role="group" aria-labelledby="story-label"></div>
+
+        <div class="show">
+          <div class="picture">
+            <canvas id="stage" aria-label="3D replay of the drones flying through the course"></canvas>
+            <p class="counter"><b id="flying"></b><span id="finished"></span></p>
+            <p class="replay">Recorded flight</p>
+          </div>
+          <div class="controls">
+            <button id="play" type="button">Play</button>
+            <input id="time" type="range" min="0" max="0" step="1" value="0" aria-label="Time in the flight" />
+            <span id="seconds">0.0 s</span>
+            <label>Speed
+              <select id="speed">
+                <option value="0.25">0.25×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="4">4×</option>
+              </select>
+            </label>
+          </div>
+          <aside id="panel" aria-label="Inside this drone"></aside>
+        </div>
+        <p class="hint" id="colours">
+          The yellow drone is the one you look inside. White ones fly, red ones have crashed, green ones have finished. Drag
+          the picture to look around.
+        </p>
+      </section>
+
+      <section>
+        <h2>How they learned</h2>
+        <ol class="steps">
+          <li><b>Fly.</b> 500 drones start with random brains. Most crash before they reach the first obstacle.</li>
+          <li><b>Copy the best.</b> The 40 that got furthest are copied, with small random changes.</li>
+          <li><b>Repeat.</b> New courses, tighter gaps, 150 times. It took about 6 minutes on one PC.</li>
+        </ol>
+      </section>
+
+      <section class="cards">
+        <article>
+          <h2>Better than rules written by hand?</h2>
+          <p>Courses finished out of <span class="courses"></span> that neither had seen before.</p>
+          <div id="against-rules"></div>
+        </article>
+        <article>
+          <h2>Do they really use their lasers?</h2>
+          <p>The same training with a blindfold. Each bar is the middle result of 5 short trainings.</p>
+          <div id="against-blindfold"></div>
+        </article>
+      </section>
+
+      <details>
+        <summary>All results as a table</summary>
+        <div class="wide"><table id="table"></table></div>
+      </details>
+
+      <section>
+        <h2>What this is not</h2>
+        <p>
+          It is a simulation, not a real drone. The drones don't work together: they are 500 separate attempts shown at the
+          same time, and they fly through each other. The page plays recorded flights and calculates nothing itself.
+        </p>
+        <p class="label">Built with Python, NumPy, TypeScript and Three.js</p>
+      </section>
+    </main>
+    <script type="module" src="/src/website/main.ts"></script>
+  </body>
+</html>

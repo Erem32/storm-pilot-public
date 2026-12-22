@@ -1,4 +1,4 @@
-/** Loads a flight that Python saved in runs/. */
+/** Loads a flight that Python saved. */
 import { unpack, type PackedArray } from './unpack';
 
 export interface Corridor {
@@ -76,12 +76,13 @@ export function flightName(entry: Entry, generation?: number): string {
   return generation ? `${entry.name}/generation-${String(generation).padStart(4, '0')}` : entry.name;
 }
 
-export async function loadFlight(name: string): Promise<Flight> {
+/** folder is an address, for example /runs/ladder/generation-0001. */
+export async function loadFlight(folder: string): Promise<Flight> {
   const [headerAnswer, numbersAnswer] = await Promise.all([
-    fetch(`/runs/${name}/flight.json`),
-    fetch(`/runs/${name}/flight.pack`),
+    fetch(`${folder}/flight.json`),
+    fetch(`${folder}/flight.pack`),
   ]);
-  if (!headerAnswer.ok || !numbersAnswer.ok) throw new Error(`The flight "${name}" could not be loaded`);
+  if (!headerAnswer.ok || !numbersAnswer.ok) throw new Error(`The flight ${folder} could not be loaded`);
   const header: Header = await headerAnswer.json();
   const arrays = await unpack(numbersAnswer, header.arrays);
   const [moments, drones] = header.arrays[0].shape;

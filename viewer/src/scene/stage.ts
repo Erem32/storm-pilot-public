@@ -5,10 +5,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // Same directions as in Python: x is forward, y is left, z is up.
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
-const PANEL_WIDTH = 290; // pixels, the same as in style.css
+interface Options {
+  size?: { width: number; height: number }; // for films. Without it, the picture is as big as the canvas on the page
+  covered?: number; // pixels on the right side that are hidden behind something
+  scrolls?: boolean; // the picture is part of a longer page, so the wheel and swiping up or down belong to the page
+}
 
-/** Fills the window, or keeps a fixed size for films. */
-export function createStage(canvas: HTMLCanvasElement, fixedSize?: { width: number; height: number }) {
+export function createStage(canvas: HTMLCanvasElement, { size, covered = 0, scrolls = false }: Options = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
@@ -23,21 +26,26 @@ export function createStage(canvas: HTMLCanvasElement, fixedSize?: { width: numb
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
   const controls = new OrbitControls(camera, canvas);
   controls.maxPolarAngle = Math.PI * 0.48; // never below the floor
+  if (scrolls) {
+    controls.enableZoom = false;
+    canvas.style.touchAction = 'pan-y';
+  }
 
-  function resize(width: number, height: number, covered: number) {
+  function resize(width: number, height: number) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // The panel covers the right side, so the middle of the picture moves to the left.
+    // If something covers the right side, the middle of the picture moves to the left.
     camera.setViewOffset(width, height, covered / 2, 0, width, height);
     camera.updateProjectionMatrix();
   }
-  if (fixedSize) {
+  if (size) {
     renderer.setPixelRatio(1);
-    resize(fixedSize.width, fixedSize.height, 0);
+    resize(size.width, size.height);
   } else {
-    const fitWindow = () => resize(window.innerWidth, window.innerHeight, PANEL_WIDTH);
-    window.addEventListener('resize', fitWindow);
-    fitWindow();
+    new ResizeObserver(() => {
+      resize(canvas.clientWidth, canvas.clientHeight);
+      render(); // at once, because a new size empties the picture
+    }).observe(canvas);
   }
 
   function render() {

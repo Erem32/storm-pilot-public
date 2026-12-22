@@ -5,7 +5,29 @@ import { showDecision } from './decides';
 import { showFeelings } from './feels';
 import { showSight } from './sees';
 
+const MARKUP = `
+  <h2>Inside this drone</h2>
+  <div id="watched" role="group" aria-label="Which drone"></div>
+
+  <h3><b>1</b> What it sees</h3>
+  <div id="sees"></div>
+  <p class="hint" id="sees-hint"></p>
+
+  <h3><b>2</b> What it feels</h3>
+  <dl id="feels"></dl>
+
+  <section id="brain">
+    <h3><b>3</b> Its whole brain: 8 cells</h3>
+    <div id="cells"></div>
+    <p class="hint">Bright white or bright red means active. Dark means silent.</p>
+  </section>
+
+  <h3><b>4</b> What it decides</h3>
+  <div id="decides"></div>
+`;
+
 export function drawPanel() {
+  document.querySelector('#panel')!.innerHTML = MARKUP;
   const element = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
   let sees: ReturnType<typeof showSight>;
   const feels = showFeelings(element('feels'));

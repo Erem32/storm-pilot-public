@@ -28,4 +28,8 @@ function serveRuns(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [serveRuns(), filmServer(RUNS)] });
+export default defineConfig({
+  plugins: [serveRuns(), filmServer(RUNS)],
+  base: './', // the public page works in any folder of a website
+  build: { rolldownOptions: { input: 'website.html' } }, // only the public page is published, not the viewer
+});
