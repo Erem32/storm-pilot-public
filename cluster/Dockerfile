@@ -1,5 +1,5 @@
 # The simulation with everything it needs, for training on Kubernetes. Build it in the project folder:
-#   docker build -f deploy/Dockerfile -t storm-pilot .
+#   docker build -f cluster/Dockerfile -t storm-pilot .
 FROM python:3.13-slim
 
 WORKDIR /app

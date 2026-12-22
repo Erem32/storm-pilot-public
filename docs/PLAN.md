@@ -31,8 +31,9 @@ storm-pilot/
 │   │   ├── world/           the course, how a drone moves, crashes, later the wind
 │   │   ├── senses/          the lasers and the other numbers a drone gets
 │   │   ├── pilots/          who decides: straight ahead, hand-written, brain
-│   │   ├── training/        score, next generation, difficulty
-│   │   └── flights/         the loop that flies, and saving a flight
+│   │   ├── training/        evolution, the deep learning rival, difficulty
+│   │   ├── flights/         the loop that flies, and saving a flight
+│   │   └── experiments/     the list of trainings in PostgreSQL, and the workers
 │   └── tests/               the same folders
 ├── viewer/                  everything that is drawn (TypeScript, Three.js)
 │   └── src/
@@ -115,7 +116,7 @@ whole training run**.
 |---|---|---|
 | **5.1 In a container** | Training runs in Docker | The same seed gives the same scores as without Docker |
 | **5.2 The list of experiments** | A table in PostgreSQL. A worker takes one, locks it and saves the result | Two workers never take the same one |
-| **5.3 The cluster** | Five workers on a Kubernetes cluster on this PC | `kubectl get pods` shows five, and results arrive |
+| **5.3 The cluster** | Five workers on a Kubernetes cluster on this PC (k3s in Docker, so nothing has to be installed) | `kubectl get pods` shows five, and results arrive |
 | **5.4 Kill one** | A dead worker's experiment is given to another | Delete a pod in the middle. No result is missing |
 | **5.5 Grafana** | Live progress, best score, workers | The numbers match the 3D view |
 | **5.6 Real questions** | Brain size, number of lasers, amount of change, 5 runs each | A results table, and experiments per hour with 1, 5, 10 and 15 workers |
@@ -161,7 +162,7 @@ many-at-once style of Code Bullet's videos, not his art, jokes or code.
 | 3D view | Three.js, TypeScript, Vite | Node 22 is installed. The rest comes in goal 1.1 |
 | Video | FFmpeg | Missing, goal 2.9 |
 | Website | React portfolio | A separate repository |
-| Cluster | Docker Desktop, kubectl, kind, Helm | Docker and kubectl are installed, the others missing, phase 5 |
+| Cluster | Docker Desktop, kubectl, k3s | k3s runs in a Docker container, so nothing has to be installed, phase 5 |
 | Deep learning | PyTorch | Missing, phase 6 |
 
 **Cost to run:** $0. The website part is static files, S3 would cost cents, and the program calls no outside services.

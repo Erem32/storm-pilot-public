@@ -1,10 +1,10 @@
 """Starts the whole Kubernetes cluster on this PC. It needs Docker Desktop and nothing else.
 
-    python deploy/cluster.py start     create the cluster, or update it after a change
-    python deploy/cluster.py add       put all experiments into the queue
-    python deploy/cluster.py table     show the results so far
-    python deploy/cluster.py stop      stop it. The results stay, and start brings it back
-    python deploy/cluster.py kubectl get pods      any kubectl command, for this cluster
+    python cluster/cluster.py start     create the cluster, or update it after a change
+    python cluster/cluster.py add       put all experiments into the queue
+    python cluster/cluster.py table     show the results so far
+    python cluster/cluster.py stop      stop it. The results stay, and start brings it back
+    python cluster/cluster.py kubectl get pods      any kubectl command, for this cluster
 
 The cluster is k3s, a small Kubernetes that fits into one Docker container.
 """
@@ -23,15 +23,15 @@ IMAGE = "storm-pilot:latest"
 
 
 def start() -> None:
-    run("docker", "build", "-q", "-f", "deploy/Dockerfile", "-t", IMAGE, ".")
+    run("docker", "build", "-q", "-f", "cluster/Dockerfile", "-t", IMAGE, ".")
     if not container_exists():
         create_container()
     run("docker", "start", NAME)
     wait_until_ready()
     copy_image()
-    kubectl("apply", "-f", "deploy/kubernetes/namespace.yaml")
+    kubectl("apply", "-f", "cluster/kubernetes/namespace.yaml")
     create_password()
-    kubectl("apply", "-k", "deploy/kubernetes")
+    kubectl("apply", "-k", "cluster/kubernetes")
     # The image always has the same name, so Kubernetes doesn't notice a new one by itself.
     kubectl("rollout", "restart", "deployment/workers", "deployment/scoreboard")
     for part in ("statefulset/database", "deployment/scoreboard", "deployment/workers", "deployment/grafana"):
