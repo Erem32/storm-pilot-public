@@ -33,7 +33,7 @@ interface Header {
   course: Course;
   results: Result[]; // one for every drone
   watched: { number: number; label: string }[]; // the drones you can look inside
-  lasers: { range: number; directions: [number, number, number][] };
+  lasers: { range: number; directions: [number, number, number][]; blindfolded: boolean };
   arrays: { name: string; shape: number[] }[];
 }
 

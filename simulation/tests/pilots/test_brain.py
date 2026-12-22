@@ -1,14 +1,14 @@
 import numpy as np
 import pytest
 
-from storm_pilot.pilots.brain import CELLS, FASTEST, WEIGHTS, BrainPilot, random_brains, think
+from storm_pilot.pilots.brain import CELLS, FASTEST, BrainPilot, random_brains, think, weights_needed
 from storm_pilot.senses.inputs import INPUTS
 
 
 def test_the_brain_calculates_what_the_formula_says():
     """The same calculation again for one drone, written with plain loops."""
     random = np.random.default_rng(0)
-    inputs, weights = random.normal(size=(1, INPUTS)), random.normal(size=(1, WEIGHTS))
+    inputs, weights = random.normal(size=(1, INPUTS)), random.normal(size=(1, weights_needed()))
     w = list(weights[0])
     to_cells = [[w.pop(0) for _ in range(CELLS)] for _ in range(INPUTS)]
     cell_bias = [w.pop(0) for _ in range(CELLS)]

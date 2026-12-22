@@ -129,11 +129,11 @@ h3 b {
 
 #sees {
   display: grid;
-  grid-template-columns: repeat(5, 1fr) 8px 1fr;
   gap: 3px;
 }
 
 #sees span {
+  overflow: hidden;
   padding: 9px 0;
   font-size: 13px;
   font-variant-numeric: tabular-nums;

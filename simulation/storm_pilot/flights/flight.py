@@ -7,7 +7,7 @@ Training and recorded flights both use this class, so what you watch is what was
 import numpy as np
 
 from storm_pilot.senses.inputs import all_inputs
-from storm_pilot.senses.lasers import measure
+from storm_pilot.senses.lasers import NORMAL, Sight, look
 from storm_pilot.world.autopilot import steer
 from storm_pilot.world.course import FINISH, Course, boxes_near
 from storm_pilot.world.crash import NOTHING, what_it_touches
@@ -24,10 +24,11 @@ SMALLEST_PROGRESS = 0.4  # metres that count as getting further
 
 
 class Flight:
-    def __init__(self, pilot, courses: list[Course], course_of: np.ndarray):
+    def __init__(self, pilot, courses: list[Course], course_of: np.ndarray, sight: Sight = NORMAL):
         """course_of says for every drone which of the courses it flies."""
         count = len(course_of)
         self.pilot = pilot
+        self.sight = sight
         self.boxes = np.stack([course.boxes for course in courses])
         self.moment = 0
 
@@ -47,7 +48,7 @@ class Flight:
 
     def next_moment(self) -> None:
         near = boxes_near(self.boxes, self.course_of, self.drones.position[:, 0])
-        self.lasers = measure(self.drones.position, near)
+        self.lasers = look(self.drones.position, near, self.sight)
         self.wish = self.pilot(all_inputs(self.drones, self.lasers), self.numbers)
         self.moment += 1
         for _ in range(STEPS_PER_MOMENT):

@@ -6,31 +6,35 @@ import numpy as np
 
 from storm_pilot.flights.measure import EASY, MEDIUM, TIGHT, measure_pilot
 from storm_pilot.flights.record import record
-from storm_pilot.flights.save import RUNS, save_flight, update_list
+from storm_pilot.flights.save import save_flight, update_list
 from storm_pilot.pilots.brain import BrainPilot, random_brains
 from storm_pilot.pilots.rules import follow_rules
 from storm_pilot.pilots.straight import straight_ahead
-from storm_pilot.training.run import Settings, train
+from storm_pilot.senses.lasers import NORMAL, SIGHTS
+from storm_pilot.training.compare import compare_sights
+from storm_pilot.training.run import Settings, load_best, train
 from storm_pilot.world.course import TIGHTEST_GAP, WIDEST_GAP, build_course
 
 PILOTS = ["straight", "rules", "brain"]
 BRAIN_HELP = "for --pilot brain: the name of a training run, or a number for a random brain"
 
 
-def get_pilot(arguments):
+def get_pilot(arguments, count: int):
+    """Returns the pilot and the eyes it needs. count is the number of drones it will fly."""
     if arguments.pilot == "straight":
-        return straight_ahead
+        return straight_ahead, NORMAL
     if arguments.pilot == "rules":
-        return follow_rules
+        return follow_rules, NORMAL
     if arguments.brain.isdigit():
-        return BrainPilot(random_brains(arguments.count, np.random.default_rng(int(arguments.brain))))
-    best = np.load(RUNS / arguments.brain / "best.npy")
-    return BrainPilot(best[None], brain_of=np.zeros(arguments.courses if "courses" in arguments else 1, int))
+        return BrainPilot(random_brains(count, np.random.default_rng(int(arguments.brain)))), NORMAL
+    best, sight = load_best(arguments.brain)
+    return BrainPilot(best[None], brain_of=np.zeros(count, int)), sight
 
 
 def fly(arguments) -> None:
     course = build_course(arguments.seed, arguments.gap)
-    header, arrays = record(get_pilot(arguments), course, arguments.count)
+    pilot, sight = get_pilot(arguments, arguments.count)
+    header, arrays = record(pilot, course, arguments.count, sight)
     who = f"brain-{arguments.brain}" if arguments.pilot == "brain" else arguments.pilot
     name = arguments.name or f"{who}-{arguments.seed}"
     folder = save_flight(name, {"pilot": arguments.pilot, **header}, arrays)
@@ -45,11 +49,14 @@ def fly(arguments) -> None:
 
 
 def measure(arguments) -> None:
+    pilot, sight = get_pilot(arguments, arguments.courses)
     who = f"brain {arguments.brain}" if arguments.pilot == "brain" else arguments.pilot
     print(f"{who} on {arguments.courses} courses per line that nobody trained on:")
     for name, gap in [("easy", EASY), ("medium", MEDIUM), ("tight", TIGHT)]:
-        score = measure_pilot(get_pilot(arguments), gap, arguments.courses)
+        score = measure_pilot(pilot, gap, arguments.courses, sight=sight)
         print(f"  {name:6} {gap} m gaps: {score.finished:4.0%} finished, {score.rooms:.1f} of 10 rooms on average")
+        lost = sorted(score.lost_at.items(), key=lambda item: -item[1])
+        print("         lost at: " + ", ".join(f"{kind} {part:.0%}" for kind, part in lost))
 
 
 def _settings(arguments) -> Settings:
@@ -80,8 +87,17 @@ def main() -> None:
     command.add_argument("--generations", type=int, default=Settings.generations)
     command.add_argument("--seed", type=int, default=Settings.seed)
     command.add_argument("--tightest", type=float, default=Settings.tightest, help="metres, where the gaps stop shrinking")
+    command.add_argument("--sight", choices=SIGHTS, default=Settings.sight)
     command.add_argument("--processes", type=int, default=Settings.processes)
     command.set_defaults(run=lambda arguments: train(_settings(arguments)))
+
+    command = commands.add_parser("compare-sights", help="blindfold against 17 lasers against 29 lasers")
+    command.add_argument("--seeds", type=int, default=5, help="how many training runs for each of them")
+    command.add_argument("--generations", type=int, default=60)
+    command.add_argument("--processes", type=int, default=Settings.processes)
+    command.set_defaults(
+        run=lambda arguments: compare_sights(arguments.seeds, arguments.generations, arguments.processes)
+    )
 
     arguments = parser.parse_args()
     arguments.run(arguments)

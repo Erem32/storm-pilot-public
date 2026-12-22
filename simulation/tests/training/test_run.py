@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from storm_pilot.training import run
-from storm_pilot.training.run import Settings, train
+from storm_pilot.training.run import Settings, load_best, train
 
 
 @pytest.fixture
@@ -17,6 +17,8 @@ def small(tmp_path, monkeypatch):
 
 def test_the_number_of_processes_doesnt_change_the_result(small):
     assert np.array_equal(small("one", processes=1), small("three", processes=3))
+    best, _ = load_best("one")
+    assert len(best) == 235
 
 
 def test_it_never_overwrites_an_older_run(small):

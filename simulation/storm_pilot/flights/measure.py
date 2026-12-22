@@ -4,9 +4,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from storm_pilot.flights.flight import ENDINGS, FINISHED, Flight
-from storm_pilot.world.corridor import ROOM_LENGTH
-from storm_pilot.world.course import build_course
+from storm_pilot.flights.flight import FINISHED, Flight
+from storm_pilot.senses.lasers import NORMAL, Sight
+from storm_pilot.world.corridor import ROOM_LENGTH, ROOMS
+from storm_pilot.world.course import Course, build_course
 
 EASY, MEDIUM, TIGHT = 3.2, 2.5, 1.8  # metres
 
@@ -22,17 +23,31 @@ SHOW = 3_000_000  # the course you watch in the viewer
 class Score:
     finished: float  # part of the courses, 0 to 1
     rooms: float  # how many rooms it got through on average
-    endings: dict[str, int]
+    lost_at: dict[str, float]  # for every kind of obstacle: which part of the drones that reached it got no further
 
 
-def measure_pilot(pilot, gap: float, courses: int = 200, first_seed: int = CHECKING) -> Score:
+def measure_pilot(pilot, gap: float, courses: int = 200, first_seed: int = CHECKING, sight: Sight = NORMAL) -> Score:
     """One drone on each course. The pilot must treat all of them the same, whatever their number."""
-    flight = Flight(pilot, [build_course(first_seed + i, gap) for i in range(courses)], np.arange(courses))
+    all_courses = [build_course(first_seed + number, gap) for number in range(courses)]
+    flight = Flight(pilot, all_courses, np.arange(courses), sight)
     while len(flight.numbers):
         flight.next_moment()
         flight.remove_ended()
     return Score(
         finished=float((flight.ending == FINISHED).mean()),
         rooms=float((flight.furthest / ROOM_LENGTH).mean()),
-        endings={name: int((flight.ending == number).sum()) for number, name in enumerate(ENDINGS) if number},
+        lost_at=_lost_at(flight, all_courses),
     )
+
+
+def _lost_at(flight: Flight, courses: list[Course]) -> dict[str, float]:
+    obstacles = np.array([course.obstacles for course in courses])  # [course, room]
+    rooms = np.arange(ROOMS)
+    last_room = np.minimum(flight.furthest // ROOM_LENGTH, ROOMS - 1)[:, None]
+    reached = rooms <= last_room
+    lost = (rooms == last_room) & (flight.ending != FINISHED)[:, None]
+    return {
+        str(kind): float(lost[obstacles == kind].sum() / max(1, reached[obstacles == kind].sum()))
+        for kind in np.unique(obstacles)
+        if kind
+    }

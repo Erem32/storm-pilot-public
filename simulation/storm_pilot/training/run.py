@@ -14,6 +14,8 @@ from storm_pilot.flights.measure import CHOOSING, MEDIUM, SHOW
 from storm_pilot.flights.record import record
 from storm_pilot.flights.save import RUNS, save_flight, update_list
 from storm_pilot.pilots.brain import BrainPilot, random_brains
+from storm_pilot.senses.inputs import FEELINGS
+from storm_pilot.senses.lasers import SIGHTS, Sight
 from storm_pilot.training.evolution import PARENTS, next_generation, size_of_change
 from storm_pilot.training.ladder import Ladder
 from storm_pilot.training.score import score_brains
@@ -28,6 +30,7 @@ class Settings:
     brains: int = 500
     courses: int = 6  # how many courses every brain flies in each generation
     tightest: float = TIGHTEST_GAP  # metres. The training starts with wide gaps and works its way down to this
+    sight: str = "normal"  # or "more" or "blindfold"
     show: bool = True  # save generations for the viewer
     processes: int = 8  # how many processor cores to use. Changes only the speed, not the result
 
@@ -37,7 +40,8 @@ def train(settings: Settings) -> np.ndarray:
     if (RUNS / settings.name).exists():
         raise SystemExit(f"runs/{settings.name} already exists. Choose another name, or delete it first.")
     random = np.random.default_rng(settings.seed)
-    brains = random_brains(settings.brains, random)
+    inputs = len(SIGHTS[settings.sight].directions) + FEELINGS
+    brains = random_brains(settings.brains, random, inputs)
     ladder = Ladder(settings.tightest)
     history = []
     saving = []
@@ -76,6 +80,12 @@ def train(settings: Settings) -> np.ndarray:
     return best_brain
 
 
+def load_best(name: str) -> tuple[np.ndarray, Sight]:
+    """The best brain of a finished training run, and the eyes it was trained with."""
+    settings = json.loads((RUNS / name / "run.json").read_text(encoding="utf-8"))["settings"]
+    return np.load(RUNS / name / "best.npy"), SIGHTS[settings.get("sight", "normal")]
+
+
 def is_shown(generation: int) -> bool:
     """Which generations you can watch: 1, 2, 3, 5, 10, then every 10th, and later every 50th."""
     return generation in (1, 2, 3, 5) or (generation % 10 == 0 and generation <= 50) or generation % 50 == 0
@@ -84,7 +94,7 @@ def is_shown(generation: int) -> bool:
 def _score_in_parallel(pool, brains, courses, settings):
     """Splits the brains into groups, one job per group. More groups than processes, because some finish sooner."""
     groups = np.array_split(brains, settings.processes * 3)
-    results = list(pool.map(score_brains, groups, repeat(courses)))
+    results = list(pool.map(score_brains, groups, repeat(courses), repeat(SIGHTS[settings.sight])))
     return np.concatenate([scores for scores, _ in results]), np.concatenate([finished for _, finished in results])
 
 
@@ -100,7 +110,7 @@ def _choose_best(pool, candidates, settings):
 def _save_for_viewer(settings, generation, brains):
     """All generations fly the same course here, so you can compare them. Nobody ever trains on it."""
     course = build_course(SHOW, max(MEDIUM, settings.tightest))
-    header, arrays = record(BrainPilot(brains), course, len(brains))
+    header, arrays = record(BrainPilot(brains), course, len(brains), SIGHTS[settings.sight])
     name = f"{settings.name}/generation-{generation:04}"
     save_flight(name, {"pilot": "brain", "generation": generation, **header}, arrays)
 

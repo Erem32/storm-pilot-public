@@ -1,25 +1,31 @@
-/** The lasers as a small picture, seen from the drone: 3 rows of 5, and one box each for up and down. */
+/** The lasers as a small picture, seen from the drone: 3 rows, and one box each for up and down. */
+import type { Flight } from '../playback/flight';
 import { distanceColor } from '../scene/lasers';
 
-export function showSight(parent: HTMLElement) {
-  // Where laser 0 to 16 is in the grid: 15 to the front, then up, then down.
-  const places = Array.from({ length: 15 }, (_, laser) => [Math.floor(laser / 5) + 1, (laser % 5) + 1]);
-  places.push([1, 7], [3, 7]);
+const ROWS = 3;
 
-  const boxes = places.map(([row, column]) => {
+export function showSight(parent: HTMLElement, { directions, range, blindfolded }: Flight['lasers']) {
+  const inGrid = directions.length - 2; // the last two look up and down
+  const columns = inGrid / ROWS;
+  parent.style.gridTemplateColumns = `repeat(${columns}, 1fr) 6px 1.2fr`;
+
+  const boxes = directions.map((_, laser) => {
+    const [row, column] =
+      laser < inGrid ? [Math.floor(laser / columns) + 1, (laser % columns) + 1] : [laser === inGrid ? 1 : ROWS, columns + 2];
     const box = document.createElement('span');
     box.style.gridArea = `${row} / ${column}`;
-    parent.append(box);
     return box;
   });
-  boxes[15].title = 'Up';
-  boxes[16].title = 'Down';
+  parent.replaceChildren(...boxes);
+  const [up, down] = boxes.slice(inGrid);
+  up.title = 'Up';
+  down.title = 'Down';
 
-  return (metres: Float32Array, range: number) => {
+  return (metres: Float32Array) => {
     boxes.forEach((box, laser) => {
-      const arrow = laser === 15 ? '↑' : laser === 16 ? '↓' : '';
-      box.textContent = arrow + metres[laser].toFixed(1);
-      box.style.background = distanceColor(metres[laser], range).getStyle();
+      const arrow = box === up ? '↑' : box === down ? '↓' : '';
+      box.textContent = arrow + (blindfolded ? '?' : metres[laser].toFixed(columns > 5 ? 0 : 1));
+      box.style.background = blindfolded ? 'var(--line)' : distanceColor(metres[laser], range).getStyle();
     });
   };
 }

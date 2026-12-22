@@ -43,6 +43,7 @@ async function open(name: string) {
     lasers.object,
   );
   stage.scene.add(world);
+  panel.open(next);
   watchedButtons.open(next);
   stage.lookAt(drones.positionOf(0, 0), next.drones > 1 ? 11 : 6);
   clock.restart(next.moments, next.moments_per_second);

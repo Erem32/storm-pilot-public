@@ -11,7 +11,11 @@ from storm_pilot.senses.inputs import INPUTS
 CELLS = 8
 OUTPUTS = 3
 FASTEST = np.array([6, 4, 4], np.float32)  # metres per second forward, left and up
-WEIGHTS = (INPUTS + 1) * CELLS + (CELLS + 1) * OUTPUTS  # 235. The + 1 is the bias: a number a cell always adds
+
+
+def weights_needed(inputs: int = INPUTS) -> int:
+    """235 with 25 inputs. The + 1 is the bias: a number that a cell always adds."""
+    return (inputs + 1) * CELLS + (CELLS + 1) * OUTPUTS
 
 
 def think(inputs: np.ndarray, weights: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -26,9 +30,9 @@ def think(inputs: np.ndarray, weights: np.ndarray) -> tuple[np.ndarray, np.ndarr
     return cells, wish * FASTEST
 
 
-def random_brains(count: int, random: np.random.Generator) -> np.ndarray:
+def random_brains(count: int, random: np.random.Generator, inputs: int = INPUTS) -> np.ndarray:
     """One brain per row. Small random weights, so no brain is extreme at the start."""
-    return (random.normal(size=(count, WEIGHTS)) * 0.2).astype(np.float32)
+    return (random.normal(size=(count, weights_needed(inputs))) * 0.2).astype(np.float32)
 
 
 class BrainPilot:

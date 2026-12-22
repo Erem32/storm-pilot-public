@@ -5,7 +5,7 @@ import numpy as np
 from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, FLYING, MOMENTS_PER_SECOND, STEPS_PER_MOMENT, Flight
 from storm_pilot.pilots.brain import CELLS, BrainPilot
 from storm_pilot.senses.inputs import for_people
-from storm_pilot.senses.lasers import DIRECTIONS, RANGE
+from storm_pilot.senses.lasers import NORMAL, RANGE, Sight
 from storm_pilot.world import corridor
 from storm_pilot.world.corridor import ROOM_LENGTH
 from storm_pilot.world.course import NO_BOX, Course, boxes_near
@@ -15,15 +15,15 @@ from storm_pilot.world.wreck import fall, start_tumbling
 AFTER_THE_END = 2 * MOMENTS_PER_SECOND  # keep recording until the last wreck lies still
 
 
-def record(pilot, course: Course, count: int = 1) -> tuple[dict, dict]:
+def record(pilot, course: Course, count: int = 1, sight: Sight = NORMAL) -> tuple[dict, dict]:
     """Returns the header and the arrays of the flight. Arrays are sorted as [moment, drone, number]."""
-    flight = Flight(pilot, [course], course_of=np.zeros(count, int))
+    flight = Flight(pilot, [course], course_of=np.zeros(count, int), sight=sight)
     everyone = flight.drones.copy()  # all drones, also those that are out
     wreck_numbers = np.zeros(0, int)
     wrecks = everyone.pick(wreck_numbers)
     moments = [everyone.copy()]
     inside = {
-        "lasers": np.full((count, len(DIRECTIONS)), RANGE, np.float32),
+        "lasers": np.full((count, len(sight.directions)), RANGE, np.float32),
         "feels": for_people(everyone),
         "wish": np.zeros((count, 3), np.float32),
     }
@@ -107,7 +107,11 @@ def _header(flight: Flight, course: Course) -> dict:
             "obstacles": course.obstacles,
             "boxes": [box.tolist() for box in course.boxes.reshape(-1, 6) if box[0] != NO_BOX[0]],
         },
-        "lasers": {"range": RANGE, "directions": DIRECTIONS.round(4).tolist()},
+        "lasers": {
+            "range": RANGE,
+            "directions": flight.sight.directions.round(4).tolist(),
+            "blindfolded": flight.sight.blindfolded,
+        },
         "results": [_result(flight, course, number) for number in range(len(flight.ending))],
     }
 

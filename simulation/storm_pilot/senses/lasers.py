@@ -1,8 +1,10 @@
 """The lasers measure how far away things are. They are the eyes of the drone.
 
-15 lasers look to the front and the sides, in 3 rows of 5. One looks up and one looks down. They stay level when the drone
-leans, like a camera on a stabiliser.
+Normally, 15 lasers look to the front and the sides, in 3 rows of 5. One looks up and one looks down. They stay level when
+the drone leans, like a camera on a stabiliser.
 """
+
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -11,14 +13,13 @@ from storm_pilot.world.corridor import HEIGHT, WIDTH
 RANGE = 8.0  # metres. A laser that hits nothing shows this distance
 
 ROWS = [35, 0, -35]  # degrees up and down
-COLUMNS = [70, 35, 0, -35, -70]  # degrees to the left and to the right
 
 
-def laser_directions() -> np.ndarray:
+def laser_directions(columns: list[float]) -> np.ndarray:
     """One arrow of length 1 per laser: first the rows from top left to bottom right, then up, then down."""
     arrows = []
     for up in np.radians(ROWS):
-        for left in np.radians(COLUMNS):
+        for left in np.radians(columns):
             arrows.append([np.cos(up) * np.cos(left), np.cos(up) * np.sin(left), np.sin(up)])
     arrows += [[0, 0, 1], [0, 0, -1]]
     # An exact 0 would mean dividing by zero below, so it becomes a tiny number.
@@ -27,10 +28,29 @@ def laser_directions() -> np.ndarray:
     return directions
 
 
-DIRECTIONS = laser_directions()
+@dataclass(frozen=True)
+class Sight:
+    """What kind of eyes a drone has."""
+
+    directions: np.ndarray
+    blindfolded: bool = False
 
 
-def measure(position: np.ndarray, boxes: np.ndarray, directions: np.ndarray = DIRECTIONS) -> np.ndarray:
+# The columns are degrees to the left (plus) and to the right (minus).
+NORMAL = Sight(laser_directions([70, 35, 0, -35, -70]))  # 17 lasers
+MORE = Sight(laser_directions([70, 52.5, 35, 17.5, 0, -17.5, -35, -52.5, -70]))  # 29 lasers
+BLINDFOLD = Sight(NORMAL.directions, blindfolded=True)  # 17 lasers that always say "nothing there"
+SIGHTS = {"normal": NORMAL, "more": MORE, "blindfold": BLINDFOLD}
+
+
+def look(position: np.ndarray, boxes: np.ndarray, sight: Sight) -> np.ndarray:
+    """What the drones see: metres for every laser, sorted as [drone, laser]."""
+    if sight.blindfolded:
+        return np.full((len(position), len(sight.directions)), RANGE, np.float32)
+    return measure(position, boxes, sight.directions)
+
+
+def measure(position: np.ndarray, boxes: np.ndarray, directions: np.ndarray) -> np.ndarray:
     """The distance in metres for every laser of every drone, sorted as [drone, laser].
 
     Think of a box as three pairs of parallel walls. For each pair, we calculate at which distance the laser goes in and at

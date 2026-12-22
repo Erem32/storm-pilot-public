@@ -8,7 +8,7 @@
 import numpy as np
 
 from storm_pilot.senses.inputs import LASERS, split_inputs
-from storm_pilot.senses.lasers import DIRECTIONS
+from storm_pilot.senses.lasers import NORMAL
 
 # Found by trying about 1000 random combinations on training courses.
 FASTEST, SLOWEST = 3.3, 0.55  # metres per second
@@ -21,7 +21,7 @@ KEEP_AWAY = 2.0  # metres
 PUSH_AWAY = 1.9  # how strongly it moves away from close things
 TO_THE_MIDDLE = 0.5
 
-FRONT = DIRECTIONS[: LASERS - 2]  # the 15 lasers without up and down
+FRONT = NORMAL.directions[: LASERS - 2]  # the 15 lasers without up and down
 MIDDLE = 7  # the laser that looks straight ahead
 SIDE = FRONT[:, 1:] / np.maximum(np.linalg.norm(FRONT[:, 1:], axis=1, keepdims=True), 0.01)  # left and up, length 1
 

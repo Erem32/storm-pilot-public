@@ -40,8 +40,8 @@ export function drawLasers(flight: Flight) {
 
   /** watched is the place in flight.watched, not the number of the drone. */
   function show(watched: number, moment: number, from: THREE.Vector3, visible: boolean) {
-    object.visible = visible;
-    if (!visible) return;
+    object.visible = visible && !flight.lasers.blindfolded;
+    if (!object.visible) return;
     const points: number[] = [];
     const colors: number[] = [];
     arrows.forEach((arrow, laser) => {
