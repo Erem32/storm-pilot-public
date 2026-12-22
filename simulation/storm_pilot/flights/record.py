@@ -65,9 +65,25 @@ def record(pilot, course: Course, count: int = 1) -> tuple[dict, dict]:
     }
     # A pilot decides at the start of a moment, so the very last picture has no new decision. It repeats the one before.
     inside_moments.append(inside)
+    watched = choose_watched(flight)
+    numbers = [drone["number"] for drone in watched]
     for name in inside:
-        arrays[name] = np.stack([moment[name] for moment in inside_moments])
-    return _header(flight, course), arrays
+        arrays[name] = np.stack([moment[name][numbers] for moment in inside_moments])
+    return {**_header(flight, course), "watched": watched}, arrays
+
+
+def choose_watched(flight: Flight) -> list[dict]:
+    """The drones you can look inside. Saving the inputs of all 500 would make the file far too big."""
+    count = len(flight.ending)
+    if count == 1:
+        return [{"number": 0, "label": "Drone"}]
+    # The one that got furthest comes first. If several finished, the fastest of them does.
+    ranking = np.lexsort([flight.ended_at, -flight.furthest])
+    crashed = ranking[flight.ending[ranking] == CRASHED]
+    chosen = {"Best": ranking[0], "Average": ranking[count // 2]}
+    if len(crashed):
+        chosen["Crashed"] = crashed[len(crashed) // 3]
+    return [{"number": int(number), "label": label} for label, number in chosen.items()]
 
 
 def _copy(some, everyone, numbers) -> None:

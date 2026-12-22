@@ -32,6 +32,7 @@ interface Header {
   corridor: Corridor;
   course: Course;
   results: Result[]; // one for every drone
+  watched: { number: number; label: string }[]; // the drones you can look inside
   lasers: { range: number; directions: [number, number, number][] };
   arrays: { name: string; shape: number[] }[];
 }
@@ -42,6 +43,7 @@ export interface Flight extends Header {
   drones: number;
   position: Float32Array; // 3 numbers: x, y, z
   rotation: Float32Array; // 4 numbers: w, x, y, z
+  // The rest is only saved for the watched drones.
   laserMetres: Float32Array; // one number per laser
   feels: Float32Array; // 6 numbers: speed forward, left, up in m/s, lean in degrees, metres left of the middle, height
   cells?: Float32Array; // 8 numbers from -1 to 1, only for pilots with a brain

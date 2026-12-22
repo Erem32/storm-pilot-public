@@ -3,6 +3,7 @@ import pytest
 
 from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, STUCK, Flight
 from storm_pilot.flights.record import record
+from storm_pilot.pilots.brain import BrainPilot, random_brains
 from storm_pilot.pilots.straight import straight_ahead
 from storm_pilot.world.corridor import HEIGHT, LENGTH, WIDTH
 from storm_pilot.world.course import NO_BOX, Course, build_course
@@ -77,3 +78,15 @@ def test_the_same_flight_twice_gives_the_same_numbers():
     course = build_course(3, 2.5)
     first, second = record(straight_ahead, course)[1], record(straight_ahead, course)[1]
     assert np.array_equal(first["position"], second["position"])
+
+
+def test_a_recorded_swarm_can_be_looked_into():
+    pilot = BrainPilot(random_brains(40, np.random.default_rng(2)))
+    header, arrays = record(pilot, build_course(1, 3.2), count=40)
+    metres = [result["metres"] for result in header["results"]]
+    best, *_ = header["watched"]
+    assert best["label"] == "Best" and metres[best["number"]] == max(metres)
+    moments = len(arrays["position"])
+    assert arrays["position"].shape == (moments, 40, 3)
+    assert arrays["lasers"].shape == (moments, len(header["watched"]), 17)
+    assert arrays["cells"].shape == (moments, len(header["watched"]), 8)

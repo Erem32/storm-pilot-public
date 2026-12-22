@@ -4,7 +4,8 @@ import type { Flight } from '../playback/flight';
 import { droneShape } from './droneModel';
 
 const FLYING = new THREE.Color('#ffffff');
-const OUT = new THREE.Color('#ff3b3b');
+const CHOSEN = new THREE.Color('#ffc14d');
+const OUT = new THREE.Color('#d8322f');
 const FINISHED = new THREE.Color('#8fd19e');
 
 export function drawDrones(flight: Flight) {
@@ -28,7 +29,8 @@ export function drawDrones(flight: Flight) {
     target.set(flight.rotation[i + 1], flight.rotation[i + 2], flight.rotation[i + 3], flight.rotation[i]);
   }
 
-  function colorOf(drone: number, moment: number): THREE.Color {
+  function colorOf(drone: number, moment: number, chosen: number): THREE.Color {
+    if (drone === chosen && flight.drones > 1) return CHOSEN;
     const result = flight.results[drone];
     if (moment < result.moment) return FLYING;
     return result.ending === 'finished' ? FINISHED : OUT;
@@ -42,7 +44,7 @@ export function drawDrones(flight: Flight) {
     return position.lerp(nextPosition, moment - before).clone();
   }
 
-  function show(moment: number) {
+  function show(moment: number, chosen: number) {
     const before = Math.floor(moment);
     const after = Math.min(before + 1, flight.moments - 1);
     const part = moment - before;
@@ -54,7 +56,7 @@ export function drawDrones(flight: Flight) {
       position.lerp(nextPosition, part);
       rotation.slerp(nextRotation, part);
       mesh.setMatrixAt(drone, place.compose(position, rotation, size));
-      mesh.setColorAt(drone, colorOf(drone, moment));
+      mesh.setColorAt(drone, colorOf(drone, moment, chosen));
     }
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor!.needsUpdate = true;

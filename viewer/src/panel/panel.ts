@@ -14,8 +14,9 @@ export function drawPanel() {
   const decides = showDecision(element('decides'));
 
   return {
-    show(flight: Flight, drone: number, moment: number) {
-      const row = moment * flight.drones + drone;
+    /** watched is the place in flight.watched, not the number of the drone. */
+    show(flight: Flight, watched: number, moment: number) {
+      const row = moment * flight.watched.length + watched;
       const part = (numbers: Float32Array, size: number) => numbers.subarray(row * size, (row + 1) * size);
       sees(part(flight.laserMetres, flight.lasers.directions.length), flight.lasers.range);
       feels(part(flight.feels, 6));

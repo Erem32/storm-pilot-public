@@ -31,20 +31,21 @@ export function drawLasers(flight: Flight) {
   const place = new THREE.Matrix4();
 
   /** Python measured the metres. Between two saved moments, the length changes evenly from one to the next. */
-  function metres(drone: number, moment: number, laser: number): number {
+  function metres(watched: number, moment: number, laser: number): number {
     const before = Math.floor(moment);
     const after = Math.min(before + 1, flight.moments - 1);
-    const read = (at: number) => flight.laserMetres[(at * flight.drones + drone) * arrows.length + laser];
+    const read = (at: number) => flight.laserMetres[(at * flight.watched.length + watched) * arrows.length + laser];
     return read(before) + (read(after) - read(before)) * (moment - before);
   }
 
-  function show(drone: number, moment: number, from: THREE.Vector3, visible: boolean) {
+  /** watched is the place in flight.watched, not the number of the drone. */
+  function show(watched: number, moment: number, from: THREE.Vector3, visible: boolean) {
     object.visible = visible;
     if (!visible) return;
     const points: number[] = [];
     const colors: number[] = [];
     arrows.forEach((arrow, laser) => {
-      const length = metres(drone, moment, laser);
+      const length = metres(watched, moment, laser);
       const color = distanceColor(length, range);
       ends[laser].copy(from).addScaledVector(arrow, length);
       points.push(...from.toArray(), ...ends[laser].toArray());

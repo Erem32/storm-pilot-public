@@ -20,20 +20,21 @@ def get_pilot(arguments):
         return straight_ahead
     if arguments.pilot == "rules":
         return follow_rules
-    return BrainPilot(random_brains(1, np.random.default_rng(arguments.brain)))
+    return BrainPilot(random_brains(arguments.count, np.random.default_rng(arguments.brain)))
 
 
 def fly(arguments) -> None:
     course = build_course(arguments.seed, arguments.gap)
-    header, arrays = record(get_pilot(arguments), course)
+    header, arrays = record(get_pilot(arguments), course, arguments.count)
     who = f"brain{arguments.brain}" if arguments.pilot == "brain" else arguments.pilot
     name = arguments.name or f"{who}-{arguments.seed}"
     folder = save_flight(name, {"pilot": arguments.pilot, **header}, arrays)
 
-    result = header["results"][0]
-    seconds = result["moment"] / header["moments_per_second"]
-    where = f" into: {result['into']}, room {result['room']}" if "into" in result else ""
-    print(f"{result['ending']} after {seconds:.1f} s and {result['metres']} m{where}")
+    for drone in header["watched"]:
+        result = header["results"][drone["number"]]
+        seconds = result["moment"] / header["moments_per_second"]
+        where = f" into: {result['into']}, room {result['room']}" if "into" in result else ""
+        print(f"{drone['label']}: {result['ending']} after {seconds:.1f} s and {result['metres']} m{where}")
     print(f"Saved {folder}")
 
 
@@ -51,6 +52,7 @@ def main() -> None:
     command = commands.add_parser("fly", help="fly one course and save the flight")
     command.add_argument("--pilot", choices=PILOTS, default="straight")
     command.add_argument("--brain", type=int, default=1, help="number of a random brain, for --pilot brain")
+    command.add_argument("--count", type=int, default=1, help="how many drones, for --pilot brain")
     command.add_argument("--seed", type=int, default=1, help="the same seed always gives the same course")
     command.add_argument("--gap", type=float, default=2.5, help=f"metres, {WIDEST_GAP} is easy, {TIGHTEST_GAP} is hard")
     command.add_argument("--name", help="folder in runs/ for this flight")
