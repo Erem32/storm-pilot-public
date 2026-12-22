@@ -1,24 +1,30 @@
-/** Two bars for every difficulty: our drone in yellow, the one it is compared with in grey. */
+/** Bars for every difficulty: our drones in yellow, the ones they are compared with in grey. */
 import { GAPS, type Finished, type Results } from './results';
 
 const percent = (part: number) => `${Math.round(part * 100)}%`;
 
-export function drawBars(parent: HTMLElement, results: Results, ours: [string, Finished], other: [string, Finished]) {
+interface Row {
+  name: string;
+  finished: Finished;
+  ours?: boolean;
+}
+
+export function drawBars(parent: HTMLElement, results: Results, rows: Row[]) {
   parent.classList.add('bars');
   parent.replaceChildren(
     ...GAPS.map((gap) => {
       const group = document.createElement('div');
       const title = document.createElement('p');
       title.textContent = `Gaps of ${results.gaps[gap]} m`;
-      group.append(title, bar(...ours, gap, results.courses, true), bar(...other, gap, results.courses, false));
+      group.append(title, ...rows.map((row) => bar(row, gap, results.courses)));
       return group;
     }),
   );
 }
 
-function bar(name: string, finished: Finished, gap: keyof Finished, courses: number, isOurs: boolean): HTMLElement {
+function bar({ name, finished, ours }: Row, gap: keyof Finished, courses: number): HTMLElement {
   const row = document.createElement('div');
-  row.className = isOurs ? 'row ours' : 'row';
+  row.className = ours ? 'row ours' : 'row';
   row.title = `${name}: finished ${Math.round(finished[gap] * courses)} of ${courses} courses`;
   const track = document.createElement('i');
   const fill = document.createElement('b');

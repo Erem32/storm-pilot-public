@@ -46,7 +46,7 @@ main h2 {
 
 #story {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -180,6 +180,10 @@ main h2 {
   border-radius: 8px;
 }
 
+.cards .whole-row {
+  grid-column: 1 / -1;
+}
+
 .cards p {
   margin: 0;
   color: var(--muted);
@@ -274,5 +278,12 @@ summary {
   #panel {
     border-top: 1px solid var(--line);
     border-left: 0;
+  }
+
+  /* Below the counter, where there is enough room for both. */
+  #wind {
+    top: 64px;
+    right: auto;
+    left: 18px;
   }
 }

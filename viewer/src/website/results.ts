@@ -5,10 +5,12 @@ export type Finished = Record<(typeof GAPS)[number], number>; // part of the cou
 
 export interface Results {
   generations: { flight: string; number: number; drones: number; finished: number }[];
+  champion: { flight: string; drones: number; finished: number }; // its swarm in the storm
   courses: number; // how many courses each number below comes from
   gaps: Record<(typeof GAPS)[number], number>; // metres
   ai: Finished;
   rules: Finished;
+  final: Record<'calm' | 'storm', Record<'champion' | 'deep learning' | 'evolution' | 'rules', Finished[]>>; // one for every training run
   sights: Record<'blindfold' | 'normal' | 'more', Finished[]>; // one for every training run
 }
 

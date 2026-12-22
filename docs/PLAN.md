@@ -3,8 +3,8 @@
 500 simulated 3D drones learn to fly through an obstacle course. They see with lasers, crash into walls, and get better
 every generation. All of it can be watched in 3D from the first day, and later on a public page.
 
-**Now:** the champion (phase 7), then the final table (6.4) and the questions for the cluster (5.6). Goal 3.5 is still
-open. Finished goals have a page in [goals](goals).
+**Now:** everything is built, except for two goals: 3.5 (show it to three people who don't program) and 5.7 (AWS S3, optional).
+The project is online in the portfolio.
 
 **Added on 22 December:** the goal is the best possible drone, one that always gets through. And the project goes into the
 portfolio website with two recordings: how it started and what it became.
@@ -123,7 +123,7 @@ whole training run**.
 | **5.3 The cluster** | Five workers on a Kubernetes cluster on this PC (k3s in Docker, so nothing has to be installed) | `kubectl get pods` shows five, and results arrive |
 | **5.4 Kill one** | A dead worker's experiment is given to another | Delete a pod in the middle. No result is missing |
 | **5.5 Grafana** | Live progress, best score, workers | The numbers match the 3D view |
-| **5.6 Real questions** | Brain size, number of lasers, amount of change, 5 runs each | A results table, and experiments per hour with 1, 5, 10 and 15 workers |
+| **5.6 Real questions** | Brain size and amount of change, 5 runs each | A results table, and the speed with 1, 5, 10 and 15 workers |
 | **5.7 AWS S3, optional** | Finished runs are stored in S3 | Delete a run here and load it back |
 
 ## Phase 6: the deep learning rival
@@ -134,7 +134,7 @@ whole training run**.
 | **6.2 Empty corridor** | PPO learns to fly straight | It reaches the end |
 | **6.3 Obstacles** | PPO trains on the full course | It beats a random brain clearly |
 | **6.4 The final table** | Rules, evolution, PPO and the champion on courses nobody has used before. Comes after phase 7 | One table, whoever wins |
-| **6.5 The race** | A last button on the website: "Race all three" | All three fly the same course at the same time |
+| **6.5 The race** | Rules, evolution and PPO in one flight. On the website, a last button shows the champion | All three fly the same course at the same time |
 
 ## Phase 7: the champion
 
@@ -171,13 +171,13 @@ many-at-once style of Code Bullet's videos, not his art, jokes or code.
 
 ## Tools
 
-| Job | Tool | On this PC (2026-12-22) |
+| Job | Tool | Where it comes from |
 |---|---|---|
-| Simulation | Python 3.13, NumPy, pytest | Python is installed. The rest comes in goal 1.1, only for this project |
-| 3D view | Three.js, TypeScript, Vite | Node 22 is installed. The rest comes in goal 1.1 |
-| Video | FFmpeg | Missing, goal 2.9 |
+| Simulation | Python 3.13, NumPy, pytest | Python was installed. The rest is installed only for this project |
+| 3D view | Three.js, TypeScript, Vite | Node 22 was installed. The rest is installed only for this project |
+| Video | FFmpeg | Comes with the viewer's packages |
 | Website | React portfolio | A separate repository |
 | Cluster | Docker Desktop, kubectl, k3s | k3s runs in a Docker container, so nothing has to be installed, phase 5 |
-| Deep learning | PyTorch | Missing, phase 6 |
+| Deep learning | PyTorch | Installed only for this project, in the version for NVIDIA cards |
 
 **Cost to run:** $0. The website part is static files, S3 would cost cents, and the program calls no outside services.
