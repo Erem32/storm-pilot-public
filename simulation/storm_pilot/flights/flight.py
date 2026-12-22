@@ -69,6 +69,10 @@ class Flight:
         self.checkpoint = self.checkpoint[flying]
         self.checkpoint_moment = self.checkpoint_moment[flying]
 
+    def ranking(self) -> np.ndarray:
+        """The numbers of all drones, the best first. Further is better, and at the same distance faster is better."""
+        return np.lexsort([self.ended_at, -self.furthest])
+
     def _end(self, rows: np.ndarray, ending: int, touched: np.ndarray | None = None) -> None:
         """Writes down how the flight ended, but only the first time something happens to a drone."""
         if not rows.any():
@@ -78,15 +82,19 @@ class Flight:
         self.ending[numbers] = ending
         self.ended_at[numbers] = self.moment
         self.end_position[numbers] = self.drones.position[rows]
-        self.furthest[numbers] = np.maximum(self.furthest[numbers], self.drones.position[rows, 0])
+        self._note_furthest(numbers, self.drones.position[rows, 0])
         if touched is not None:
             self.touched[numbers] = touched[rows]
+
+    def _note_furthest(self, numbers: np.ndarray, x: np.ndarray) -> None:
+        # Everybody who finished got equally far, so a drone gains nothing by crossing the line faster.
+        self.furthest[numbers] = np.minimum(np.maximum(self.furthest[numbers], x), FINISH)
 
     def _check_progress(self) -> None:
         x = self.drones.position[:, 0]
         flying = self.ending[self.numbers] == FLYING
         numbers = self.numbers[flying]
-        self.furthest[numbers] = np.maximum(self.furthest[numbers], x[flying])
+        self._note_furthest(numbers, x[flying])
 
         further = x > self.checkpoint + SMALLEST_PROGRESS
         self.checkpoint = np.where(further, x, self.checkpoint)

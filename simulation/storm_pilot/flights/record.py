@@ -77,8 +77,7 @@ def choose_watched(flight: Flight) -> list[dict]:
     count = len(flight.ending)
     if count == 1:
         return [{"number": 0, "label": "Drone"}]
-    # The one that got furthest comes first. If several finished, the fastest of them does.
-    ranking = np.lexsort([flight.ended_at, -flight.furthest])
+    ranking = flight.ranking()
     crashed = ranking[flight.ending[ranking] == CRASHED]
     chosen = {"Best": ranking[0], "Average": ranking[count // 2]}
     if len(crashed):

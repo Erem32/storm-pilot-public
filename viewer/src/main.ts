@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { drawPanel } from './panel/panel';
 import { createWatchedButtons } from './panel/watched';
+import { createRanking } from './panel/ranking';
 import { createClock } from './playback/clock';
 import { describe } from './playback/describe';
 import { listFlights, loadFlight, type Flight } from './playback/flight';
@@ -19,6 +20,7 @@ const picker = element<HTMLSelectElement>('flight');
 const stage = createStage(element<HTMLCanvasElement>('stage'));
 const clock = createClock();
 const panel = drawPanel();
+const ranking = createRanking();
 const watchedButtons = createWatchedButtons((choice) => (watched = choice));
 
 let watched = 0; // the place in flight.watched
@@ -58,6 +60,7 @@ function draw(seconds: number) {
   drones.show(moment, number);
   lasers.show(watched, moment, position, moment < result.moment);
   panel.show(flight, watched, Math.min(Math.floor(moment), result.moment));
+  ranking.show(flight, Math.floor(moment), number);
   stage.follow(position);
 
   const flying = flight.results.filter((one) => moment < one.moment).length;
