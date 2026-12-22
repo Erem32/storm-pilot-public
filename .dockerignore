@@ -1,0 +1,5 @@
+# Only the simulation goes into the container.
+*
+!simulation/pyproject.toml
+!simulation/storm_pilot
+**/__pycache__

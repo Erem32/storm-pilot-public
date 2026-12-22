@@ -14,11 +14,15 @@ pytestmark = pytest.mark.skipif(not ADDRESS, reason="TEST_DATABASE_URL is not se
 
 
 @pytest.fixture
-def queue():
-    """An empty queue. The tests use a schema of their own, so they never touch real experiments."""
+def empty_database():
+    """The tests use a schema of their own, so they never touch real experiments."""
     with psycopg.connect(ADDRESS, autocommit=True) as database:
         database.execute("DROP SCHEMA IF EXISTS queue_tests CASCADE")
         database.execute("CREATE SCHEMA queue_tests")
+
+
+@pytest.fixture
+def queue(empty_database):
     return open_queue()
 
 
@@ -29,6 +33,12 @@ def open_queue():
 def fill(queue, count):
     for number in range(count):
         queue.add("a question", "an answer", Settings(name=str(number)))
+
+
+def test_many_workers_can_start_at_the_same_moment(empty_database):
+    with ThreadPoolExecutor(16) as pool:
+        queues = list(pool.map(lambda _: open_queue(), range(16)))
+    assert queues[0].count()["waiting"] == 0
 
 
 def test_two_workers_never_take_the_same_experiment(queue):

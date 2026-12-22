@@ -1,0 +1,16 @@
+# Everything that runs in the cluster. cluster.py applies it with: kubectl apply -k deploy/kubernetes
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: storm-pilot
+resources:
+  - namespace.yaml
+  - database.yaml
+  - workers.yaml
+  - scoreboard.yaml
+  - prometheus.yaml
+  - grafana.yaml
+configMapGenerator:
+  - name: prometheus-settings
+    files: [prometheus.yml]
+  - name: grafana-dashboards
+    files: [dashboards/training.json]

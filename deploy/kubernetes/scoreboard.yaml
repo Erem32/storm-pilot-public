@@ -1,0 +1,33 @@
+# Tells Prometheus how long the queue is. It is also the place to add experiments and to see the results.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scoreboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: scoreboard }
+  template:
+    metadata:
+      labels: { app: scoreboard, metrics: "yes" }
+    spec:
+      shareProcessNamespace: true # see workers.yaml
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: scoreboard
+          image: storm-pilot:latest
+          imagePullPolicy: Never
+          args: [storm_pilot.experiments, metrics]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: database, key: address }
+          ports: [{ name: metrics, containerPort: 8000 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }

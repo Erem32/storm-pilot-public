@@ -1,7 +1,7 @@
 import pytest
 
 from storm_pilot.experiments.queue import Experiment
-from storm_pilot.experiments.questions import QUESTIONS, all_experiments
+from storm_pilot.experiments.questions import all_experiments
 from storm_pilot.experiments.worker import run
 from storm_pilot.training import run as training
 from storm_pilot.training.run import Settings
@@ -19,13 +19,10 @@ def test_a_worker_trains_measures_and_reports(tmp_path, monkeypatch):
     assert len(result["brain"]) == (25 + 1) * 4 + (4 + 1) * 3
 
 
-def test_only_one_setting_is_different_between_two_answers():
-    experiments = list(all_experiments(seeds=[1]))
-    assert len(experiments) == sum(map(len, QUESTIONS.values()))
-    for question in QUESTIONS:
-        settings = [vars(one) for name, _, one in experiments if name == question]
-        different = {key for key in settings[0] if len({str(one[key]) for one in settings}) > 1}
-        assert len(different - {"name"}) == 1
+def test_every_run_differs_from_the_usual_one_in_one_setting():
+    usual, *others = [vars(settings) for _, _, settings in all_experiments(seeds=[1])]
+    for other in others:
+        assert len([key for key in usual if usual[key] != other[key]]) == 1
 
 
 @pytest.mark.parametrize("cells", [4, 16])

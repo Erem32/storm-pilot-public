@@ -5,6 +5,7 @@ still alive, and saves the result. When a worker dies, its reports stop, and som
 """
 
 import os
+import time
 from dataclasses import asdict, dataclass
 
 import psycopg
@@ -14,6 +15,7 @@ from psycopg.types.json import Jsonb
 from storm_pilot.training.run import Settings
 
 DEAD_AFTER = 120  # seconds without a report
+WAIT_FOR_DATABASE = 60  # seconds. In a cluster, everything starts at the same time
 TRIES = 3  # an experiment that kills three workers is probably broken itself
 
 TABLE = """
@@ -64,10 +66,24 @@ class Experiment:
     settings: Settings
 
 
+def _connect(address: str) -> psycopg.Connection:
+    give_up = time.monotonic() + WAIT_FOR_DATABASE
+    while True:
+        try:
+            return psycopg.connect(address, autocommit=True, row_factory=dict_row)
+        except psycopg.OperationalError:
+            if time.monotonic() > give_up:
+                raise
+            time.sleep(1)
+
+
 class Queue:
     def __init__(self, address: str | None = None):
-        self.database = psycopg.connect(address or os.environ["DATABASE_URL"], autocommit=True, row_factory=dict_row)
-        self.database.execute(TABLE)
+        self.database = _connect(address or os.environ["DATABASE_URL"])
+        with self.database.transaction():
+            # One after the other. PostgreSQL reports an error if two workers create the same table at the same moment.
+            self.database.execute("SELECT pg_advisory_xact_lock(1)")
+            self.database.execute(TABLE)
 
     def add(self, question: str, answer: str, settings: Settings) -> bool:
         """Returns False if exactly this experiment is already in the list."""

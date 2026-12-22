@@ -1,0 +1,48 @@
+# PostgreSQL with the list of experiments. The disk is separate, so the results survive when the pod is replaced.
+apiVersion: v1
+kind: Service
+metadata:
+  name: database
+spec:
+  selector: { app: database }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: database
+spec:
+  serviceName: database
+  replicas: 1
+  selector:
+    matchLabels: { app: database }
+  template:
+    metadata:
+      labels: { app: database }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          env:
+            - { name: POSTGRES_USER, value: storm }
+            - { name: POSTGRES_DB, value: storm }
+            - { name: PGDATA, value: /var/lib/postgresql/data/files }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: database, key: password } # cluster.py creates it
+          ports: [{ containerPort: 5432 }]
+          readinessProbe:
+            exec:
+              command: [pg_isready, -U, storm]
+            periodSeconds: 5
+          volumeMounts: [{ name: disk, mountPath: /var/lib/postgresql/data }]
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+  volumeClaimTemplates:
+    - metadata:
+        name: disk
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 1Gi }

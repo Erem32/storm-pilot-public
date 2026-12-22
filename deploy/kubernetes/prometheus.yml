@@ -1,0 +1,17 @@
+# Prometheus asks every pod with the label metrics=yes for its numbers. New workers are found by themselves.
+global:
+  scrape_interval: 10s
+scrape_configs:
+  - job_name: storm-pilot
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces: { names: [storm-pilot] }
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_metrics]
+        regex: "yes"
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_container_port_name]
+        regex: metrics
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod

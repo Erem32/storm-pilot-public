@@ -1,0 +1,41 @@
+# The workers. Each pod trains one experiment after the other on one processor core.
+# More workers: kubectl scale deployment workers --replicas=10
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workers
+spec:
+  replicas: 5 # one processor core each
+  selector:
+    matchLabels: { app: worker }
+  template:
+    metadata:
+      labels: { app: worker, metrics: "yes" }
+    spec:
+      terminationGracePeriodSeconds: 120 # time to finish the generation and give the experiment back
+      # Linux ignores a stop signal to the first process of a container, unless the program has already prepared for it.
+      # A worker that is stopped while Python still starts would just go on. With this line, it isn't the first process.
+      shareProcessNamespace: true
+      automountServiceAccountToken: false # a worker never talks to Kubernetes itself
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: worker
+          image: storm-pilot:latest
+          imagePullPolicy: Never # cluster.py puts it into the cluster
+          args: [storm_pilot.experiments, work, --forever]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: database, key: address }
+          ports: [{ name: metrics, containerPort: 8000 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts: [{ name: runs, mountPath: /tmp }]
+          resources:
+            requests: { cpu: "1", memory: 256Mi }
+            limits: { memory: 1Gi }
+      volumes:
+        - name: runs
+          emptyDir: {}
