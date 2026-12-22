@@ -9,6 +9,7 @@ import json
 import os
 import time
 from pathlib import Path
+from uuid import uuid4
 
 import numpy as np
 
@@ -39,8 +40,11 @@ def update_list(runs: Path = RUNS) -> None:
 
 
 def _write(path: Path, content: dict) -> None:
-    """Writes to a second file and renames it, so nobody ever reads half a file."""
-    unfinished = path.with_suffix(".unfinished")
+    """Writes to a second file and renames it, so nobody ever reads half a file.
+
+    Several trainings can run at once and all of them write the list, so each second file gets its own name.
+    """
+    unfinished = path.with_name(f"{path.stem}-{uuid4().hex}.unfinished")
     unfinished.write_text(json.dumps(content), encoding="utf-8")
     for attempt in range(TRIES):
         try:

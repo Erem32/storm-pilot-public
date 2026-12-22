@@ -1,6 +1,7 @@
 import gzip
 import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -28,6 +29,14 @@ def test_every_flight_is_in_the_list(tmp_path):
     save_flight("training/generation-1", {}, {}, tmp_path)
     update_list(tmp_path)
     assert sorted(read(tmp_path / "index.json")["flights"]) == ["first", "training/generation-1"]
+
+
+def test_several_trainings_can_write_the_list_at_once(tmp_path):
+    save_flight("first", {}, {}, tmp_path)
+    with ThreadPoolExecutor(8) as together:
+        list(together.map(update_list, [tmp_path] * 80))  # list() also raises what went wrong in there
+    assert read(tmp_path / "index.json")["flights"] == ["first"]
+    assert not list(tmp_path.glob("*.unfinished"))
 
 
 def test_it_waits_while_somebody_reads_the_old_list(tmp_path):
