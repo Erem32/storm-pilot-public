@@ -10,15 +10,32 @@ export function drawDrones(flight: Flight) {
 
   const place = new THREE.Matrix4();
   const position = new THREE.Vector3();
+  const nextPosition = new THREE.Vector3();
   const rotation = new THREE.Quaternion();
+  const nextRotation = new THREE.Quaternion();
   const size = new THREE.Vector3(1, 1, 1);
 
+  function readPosition(target: THREE.Vector3, moment: number, drone: number) {
+    target.fromArray(flight.position, (moment * flight.drones + drone) * 3);
+  }
+
+  function readRotation(target: THREE.Quaternion, moment: number, drone: number) {
+    const i = (moment * flight.drones + drone) * 4;
+    target.set(flight.rotation[i + 1], flight.rotation[i + 2], flight.rotation[i + 3], flight.rotation[i]);
+  }
+
+  /** Between two saved moments, the drones are drawn on the straight line from one to the next. */
   function show(moment: number) {
+    const before = Math.floor(moment);
+    const after = Math.min(before + 1, flight.moments - 1);
+    const part = moment - before;
     for (let drone = 0; drone < flight.drones; drone++) {
-      const i = moment * flight.drones + drone;
-      const [w, x, y, z] = flight.rotation.subarray(i * 4, i * 4 + 4);
-      position.fromArray(flight.position, i * 3);
-      rotation.set(x, y, z, w);
+      readPosition(position, before, drone);
+      readPosition(nextPosition, after, drone);
+      readRotation(rotation, before, drone);
+      readRotation(nextRotation, after, drone);
+      position.lerp(nextPosition, part);
+      rotation.slerp(nextRotation, part);
       mesh.setMatrixAt(drone, place.compose(position, rotation, size));
     }
     mesh.instanceMatrix.needsUpdate = true;

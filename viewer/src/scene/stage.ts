@@ -18,9 +18,9 @@ export function createStage(canvas: HTMLCanvasElement) {
   scene.add(sun);
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
-  camera.position.set(0.7, -1.2, 2.8);
+  camera.position.set(-1.5, -4, 3);
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(2, 0, 2);
+  controls.target.set(2, 0, 1.3);
   controls.maxPolarAngle = Math.PI * 0.48; // never below the floor
 
   function fitWindow() {
@@ -31,8 +31,13 @@ export function createStage(canvas: HTMLCanvasElement) {
   window.addEventListener('resize', fitWindow);
   fitWindow();
 
-  function start() {
+  /** Calls draw before every picture, with the seconds since the last one. */
+  function start(draw: (seconds: number) => void) {
+    let before = performance.now();
     renderer.setAnimationLoop(() => {
+      const now = performance.now();
+      draw(Math.min((now - before) / 1000, 0.1));
+      before = now;
       controls.update();
       renderer.render(scene, camera);
     });
