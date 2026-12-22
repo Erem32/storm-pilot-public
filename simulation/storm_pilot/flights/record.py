@@ -3,6 +3,7 @@
 import numpy as np
 
 from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, FLYING, MOMENTS_PER_SECOND, STEPS_PER_MOMENT, Flight
+from storm_pilot.pilots.brain import CELLS, BrainPilot
 from storm_pilot.senses.inputs import for_people
 from storm_pilot.senses.lasers import DIRECTIONS, RANGE
 from storm_pilot.world import corridor
@@ -26,6 +27,8 @@ def record(pilot, course: Course, count: int = 1) -> tuple[dict, dict]:
         "feels": for_people(everyone),
         "wish": np.zeros((count, 3), np.float32),
     }
+    if isinstance(pilot, BrainPilot):
+        inside["cells"] = np.zeros((count, CELLS), np.float32)
     inside_moments = []
 
     while len(flight.numbers) or flight.moment < flight.ended_at.max() + AFTER_THE_END:
@@ -34,6 +37,8 @@ def record(pilot, course: Course, count: int = 1) -> tuple[dict, dict]:
             flight.next_moment()
             inside["lasers"][flight.numbers] = flight.lasers
             inside["wish"][flight.numbers] = flight.wish
+            if "cells" in inside:
+                inside["cells"][flight.numbers] = pilot.cells
         else:
             flight.moment += 1
         inside_moments.append({name: array.copy() for name, array in inside.items()})

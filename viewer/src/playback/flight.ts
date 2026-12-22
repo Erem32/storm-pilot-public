@@ -44,6 +44,7 @@ export interface Flight extends Header {
   rotation: Float32Array; // 4 numbers: w, x, y, z
   laserMetres: Float32Array; // one number per laser
   feels: Float32Array; // 6 numbers: speed forward, left, up in m/s, lean in degrees, metres left of the middle, height
+  cells?: Float32Array; // 8 numbers from -1 to 1, only for pilots with a brain
   wish: Float32Array; // 3 numbers: how fast it wants to go forward, left, up in m/s
 }
 
@@ -78,6 +79,7 @@ export async function loadFlight(name: string): Promise<Flight> {
     rotation: arrays.rotation,
     laserMetres: arrays.lasers,
     feels: arrays.feels,
+    cells: arrays.cells,
     wish: arrays.wish,
   };
 }

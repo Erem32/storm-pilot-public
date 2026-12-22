@@ -180,3 +180,23 @@ h3 b {
   background: var(--signal);
   border-radius: 4px;
 }
+
+#cells {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+#cells span {
+  aspect-ratio: 1;
+  background: var(--ink);
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+
+#cells i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
