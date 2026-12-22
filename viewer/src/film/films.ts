@@ -2,7 +2,7 @@
 
 export interface Shot {
   flight: string; // a folder in runs/
-  watched?: string; // which drone the camera follows: Best (default), Average or Crashed
+  watched?: string; // the drone the camera follows, by its label. Without it: Best, or the first one
   from: number; // seconds into the flight
   seconds: number; // how long the shot is in the film
   speed?: number; // 2 plays it twice as fast, and the film says so
@@ -40,6 +40,30 @@ export const FILMS: Record<string, Shot[]> = {
       speed: 2,
       title: 'Generation 150',
       text: 'They learned it by crashing.',
+    },
+  ],
+  storm: [
+    {
+      flight: 'storm/generation-0001',
+      from: 0,
+      seconds: 5,
+      title: 'A storm, generation 1',
+      text: 'The blue lines are the wind. The drones cannot see it, they only feel that they drift.',
+    },
+    {
+      flight: 'storm/generation-0100',
+      from: 4,
+      seconds: 9,
+      title: 'Generation 100',
+      text: 'All of them lean against the wind.',
+    },
+    {
+      flight: 'race',
+      from: 0,
+      seconds: 14,
+      speed: 2,
+      title: 'The race',
+      text: 'Rules written by hand, evolution and deep learning, in the same storm.',
     },
   ],
 };

@@ -3,7 +3,8 @@
 import numpy as np
 
 from storm_pilot.flights.flight import CRASHED, ENDINGS, FINISHED, FLYING, MOMENTS_PER_SECOND, STEPS_PER_MOMENT, Flight
-from storm_pilot.pilots.brain import BrainPilot, cells_in
+from storm_pilot.pilots.brain import cells_in
+from storm_pilot.pilots.team import Team
 from storm_pilot.senses.inputs import FEELINGS, for_people
 from storm_pilot.senses.lasers import NORMAL, RANGE, Sight
 from storm_pilot.world import corridor
@@ -16,8 +17,13 @@ AFTER_THE_END = 2 * MOMENTS_PER_SECOND  # keep recording until the last wreck li
 WIND_EVERY = 4  # metres. The wind is saved at places this far apart
 
 
-def record(pilot, course: Course, count: int = 1, sight: Sight = NORMAL) -> tuple[dict, dict]:
-    """Returns the header and the arrays of the flight. Arrays are sorted as [moment, drone, number]."""
+def record(
+    pilot, course: Course, count: int = 1, sight: Sight = NORMAL, names: list[str] | None = None
+) -> tuple[dict, dict]:
+    """Returns the header and the arrays of the flight. Arrays are sorted as [moment, drone, number].
+
+    If the drones have names, you can look inside all of them.
+    """
     flight = Flight(pilot, [course], course_of=np.zeros(count, int), sight=sight)
     everyone = flight.drones.copy()  # all drones, also those that are out
     wreck_numbers = np.zeros(0, int)
@@ -28,7 +34,7 @@ def record(pilot, course: Course, count: int = 1, sight: Sight = NORMAL) -> tupl
         "feels": for_people(everyone),
         "wish": np.zeros((count, 3), np.float32),
     }
-    if isinstance(pilot, BrainPilot):
+    if hasattr(pilot, "brains"):
         cells = cells_in(pilot.brains, len(sight.directions) + FEELINGS)
         inside["cells"] = np.zeros((count, cells), np.float32)
     inside_moments = []
@@ -67,7 +73,12 @@ def record(pilot, course: Course, count: int = 1, sight: Sight = NORMAL) -> tupl
     }
     # A pilot decides at the start of a moment, so the very last picture has no new decision. It repeats the one before.
     inside_moments.append(inside)
-    watched = choose_watched(flight)
+    if names:
+        watched = [{"number": number, "label": name} for number, name in enumerate(names)]
+    else:
+        watched = choose_watched(flight)
+    if isinstance(pilot, Team):
+        watched = [{**drone, "brain": pilot.has_brain(drone["number"])} for drone in watched]
     numbers = [drone["number"] for drone in watched]
     for name in inside:
         arrays[name] = np.stack([moment[name][numbers] for moment in inside_moments])

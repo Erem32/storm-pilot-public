@@ -153,6 +153,16 @@ button[aria-pressed='true'] {
   border-color: #ffc14d;
 }
 
+/* Counts only the parts you can see, because a pilot made of rules has no brain. */
+#panel {
+  counter-reset: part;
+}
+
+#panel h3 b::before {
+  counter-increment: part;
+  content: counter(part);
+}
+
 #wind {
   display: grid;
   grid-template-columns: 30px 1fr;

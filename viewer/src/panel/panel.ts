@@ -9,20 +9,20 @@ const MARKUP = `
   <h2>Inside this drone</h2>
   <div id="watched" role="group" aria-label="Which drone"></div>
 
-  <h3><b>1</b> What it sees</h3>
+  <h3><b></b> What it sees</h3>
   <div id="sees"></div>
   <p class="hint" id="sees-hint"></p>
 
-  <h3><b>2</b> What it feels</h3>
+  <h3><b></b> What it feels</h3>
   <dl id="feels"></dl>
 
   <section id="brain">
-    <h3><b>3</b> Its whole brain: <span id="cell-count"></span> cells</h3>
+    <h3><b></b> Its whole brain: <span id="cell-count"></span> cells</h3>
     <div id="cells"></div>
     <p class="hint">Bright white or bright red means active. Dark means silent.</p>
   </section>
 
-  <h3><b>4</b> What it decides</h3>
+  <h3><b></b> What it decides</h3>
   <div id="decides"></div>
 `;
 
@@ -53,7 +53,7 @@ export function drawPanel() {
       const part = (numbers: Float32Array, size: number) => numbers.subarray(row * size, (row + 1) * size);
       sees(part(flight.laserMetres, flight.lasers.directions.length));
       feels(part(flight.feels, 6));
-      brain.hidden = !flight.cells;
+      brain.hidden = !flight.cells || flight.watched[watched].brain === false;
       if (flight.cells) cells(part(flight.cells, cellCount));
       decides(part(flight.wish, 3));
     },

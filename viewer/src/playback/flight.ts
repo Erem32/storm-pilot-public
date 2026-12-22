@@ -34,7 +34,7 @@ interface Header {
   corridor: Corridor;
   course: Course;
   results: Result[]; // one for every drone
-  watched: { number: number; label: string }[]; // the drones you can look inside
+  watched: { number: number; label: string; brain?: boolean }[]; // the drones you can look inside. In a race, some have no brain
   lasers: { range: number; directions: [number, number, number][]; blindfolded: boolean };
   arrays: PackedArray[];
 }

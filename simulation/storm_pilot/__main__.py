@@ -4,10 +4,12 @@ import argparse
 
 import numpy as np
 
-from storm_pilot.flights.measure import EASY, MEDIUM, TIGHT, measure_pilot
+from storm_pilot.final import make_final_table, show
+from storm_pilot.flights.measure import EASY, MEDIUM, SHOW, TIGHT, measure_pilot
 from storm_pilot.flights.record import record
+from storm_pilot.flights.race import save_race
 from storm_pilot.flights.save import save_flight, update_list
-from storm_pilot.pilots.brain import BrainPilot, random_brains
+from storm_pilot.pilots.brain import CELLS, BrainPilot, random_brains
 from storm_pilot.pilots.rules import follow_rules
 from storm_pilot.pilots.straight import straight_ahead
 from storm_pilot.senses.lasers import NORMAL, SIGHTS
@@ -49,6 +51,12 @@ def fly(arguments) -> None:
     print(f"Saved {folder}")
 
 
+def race(arguments) -> None:
+    """Rules, evolution and deep learning in the same course at the same moment."""
+    save_race(arguments.name, arguments.evolution, arguments.rival, arguments.seed, arguments.gap, arguments.wind)
+    update_list()
+
+
 def measure(arguments) -> None:
     pilot, sight = get_pilot(arguments, arguments.courses)
     who = f"brain {arguments.brain}" if arguments.pilot == "brain" else arguments.pilot
@@ -62,6 +70,13 @@ def measure(arguments) -> None:
 
 def _settings(arguments) -> Settings:
     return Settings(**{name: value for name, value in vars(arguments).items() if name != "run"})
+
+
+def train_rival(arguments) -> None:
+    from storm_pilot.training.ppo import PpoSettings, train_ppo  # loading PyTorch takes seconds, so only when needed
+
+    options = {key: getattr(arguments, key) for key in ("name", "rounds", "seed", "cells", "wind")}
+    train_ppo(PpoSettings(**options))
 
 
 def main() -> None:
@@ -95,12 +110,37 @@ def main() -> None:
     command.add_argument("--processes", type=int, default=Settings.processes)
     command.set_defaults(run=lambda arguments: train(_settings(arguments)))
 
+    command = commands.add_parser("train-rival", help="let one brain learn with deep learning (PPO). Needs PyTorch")
+    command.add_argument("name", help="folder in runs/ for this training run")
+    command.add_argument("--rounds", type=int, default=300)
+    command.add_argument("--seed", type=int, default=1)
+    command.add_argument("--cells", type=int, default=CELLS, help="size of the brain")
+    command.add_argument("--wind", type=float, default=0, help="metres per second on average. 5 is a breeze, 10 a storm")
+    command.set_defaults(run=train_rival)
+
+    command = commands.add_parser("race", help="rules, evolution and deep learning in the same course")
+    command.add_argument("evolution", help="a run of train")
+    command.add_argument("rival", help="a run of train-rival")
+    command.add_argument("--name", default="race")
+    command.add_argument("--seed", type=int, default=SHOW)
+    command.add_argument("--gap", type=float, default=MEDIUM, help="metres")
+    command.add_argument("--wind", type=float, default=10, help="metres per second on average")
+    command.set_defaults(run=race)
+
     command = commands.add_parser("compare-sights", help="blindfold against 17 lasers against 29 lasers")
     command.add_argument("--seeds", type=int, default=5, help="how many training runs for each of them")
     command.add_argument("--generations", type=int, default=60)
     command.add_argument("--processes", type=int, default=Settings.processes)
     command.set_defaults(
         run=lambda arguments: compare_sights(arguments.seeds, arguments.generations, arguments.processes)
+    )
+
+    command = commands.add_parser("final", help="compare all methods on the final courses. Possible only once")
+    command.add_argument("--evolution", nargs="+", required=True, help="runs of train")
+    command.add_argument("--rival", nargs="+", required=True, help="runs of train-rival")
+    command.add_argument("--processes", type=int, default=Settings.processes)
+    command.set_defaults(
+        run=lambda arguments: show(make_final_table(arguments.evolution, arguments.rival, arguments.processes))
     )
 
     command = commands.add_parser("publish", help="copy a finished training run to the public page")

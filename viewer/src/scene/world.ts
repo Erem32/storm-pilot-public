@@ -5,18 +5,21 @@ import { drawCorridor } from './corridor';
 import { drawDrones } from './drones';
 import { drawLasers } from './lasers';
 import { drawObstacles } from './obstacles';
+import { drawTags } from './tags';
 import { drawWind } from './wind';
 
 export function drawWorld(flight: Flight) {
   const drones = drawDrones(flight);
   const lasers = drawLasers(flight);
   const wind = drawWind(flight);
+  const tags = drawTags(flight, drones.positionOf);
   const object = new THREE.Group().add(
     drawCorridor(flight.corridor),
     drawObstacles(flight.course.boxes),
     drones.object,
     lasers.object,
     wind.object,
+    tags.object,
   );
 
   return {
@@ -27,11 +30,13 @@ export function drawWorld(flight: Flight) {
       const { number } = flight.watched[watched];
       drones.show(moment, number);
       wind.show(moment);
+      tags.show(moment, number);
       lasers.show(watched, moment, drones.positionOf(number, moment), moment < flight.results[number].moment);
     },
     /** Takes it off the stage and frees the memory of the graphics card. */
     remove() {
       object.removeFromParent();
+      tags.remove();
       object.traverse((part) => {
         if (part instanceof THREE.InstancedMesh) part.dispose();
         if (part instanceof THREE.Mesh || part instanceof THREE.LineSegments) {
