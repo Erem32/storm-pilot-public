@@ -6,6 +6,6 @@ __pycache__/
 .pytest_cache/
 dist/
 
-# Results on this PC
+# Generated results
 runs/
 viewer/public/data/
