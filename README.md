@@ -4,9 +4,12 @@ A neural network that taught itself to fly drones through an obstacle course in 
 learning on up to 32,768 simulated drones at once. In the hardest storm it finishes **96.5%** of courses it has never seen.
 Rules written by hand finish 0.2%.
 
+[Watch the recordings](https://mateusz-majos.dev) · [Documentation](docs/README.md) · [Design](docs/DESIGN.md) ·
+[Roadmap](docs/ROADMAP.md)
+
 | Before training: 0 of 500 finish | After training: 500 of 500 finish |
 |---|---|
-| ![Before training, most of the 500 drones lie crashed on the floor](docs/before.jpg) | ![After training, all 500 drones fly through a window in a storm](docs/storm.jpg) |
+| ![Before training, most of the 500 drones lie crashed on the floor](docs/images/before.jpg) | ![After training, all 500 drones fly through a window in a storm](docs/images/storm.jpg) |
 
 Same course, same storm, same 500 starting places. Red drones have crashed.
 
@@ -34,7 +37,7 @@ up to twice as strong, from any direction. The gaps are 3.2 m, 2.5 m and 1.8 m w
 The first three pilots get the same 17 lasers. The champion has 93, feels how hard the air pushes, and has a bigger brain and far
 more practice, so the table shows how far the project came and not which method is better. The jump started
 with [finding the cause of every crash](docs/goals/7.2-why-it-fails.md) and fixing the senses and the reward, not only with
-longer training.
+longer training. [The final table](docs/goals/6.4-final-table.md) also shows the spread between trainings.
 
 ## How it works
 
@@ -59,11 +62,31 @@ Python calculates everything, and the browser only draws it. Every flight in the
 swarm is 500 separate attempts shown at the same time. [The design](docs/DESIGN.md) has the reasons behind the course, the
 senses and the learning.
 
-![The 3D viewer: a swarm at a window, with what one drone sees, feels and decides](docs/viewer.jpg)
+![The 3D viewer: a swarm at a window, with what one drone sees, feels and decides](docs/images/viewer.jpg)
+
+## What is where
+
+| Folder | Content |
+|---|---|
+| [`simulation/`](simulation) | Everything that is calculated: world, senses, pilots, training, tests (Python) |
+| [`viewer/`](viewer) | Everything that is drawn: 3D viewer, film studio, public page (TypeScript, Three.js) |
+| [`cluster/`](cluster) | Container, Kubernetes, Prometheus and Grafana |
+| [`docs/`](docs/README.md) | The design, the roadmap, and one page with measured results for each goal |
+| `runs/` | Generated flights and results. Not in Git, because they are output and not source code |
+
+## Limitations
+
+- **It is a simulation, not a real drone.** The physics is simplified, and the wind blows straight through walls.
+- **The drones don't cooperate.** A swarm is 500 separate attempts, and they fly through each other.
+- **100% means no crash in 400 flights,** not "always". In a larger test, 30 of 9,000 flights failed.
+- **Kubernetes isn't necessary at this size.** It runs on one PC, to learn it and to test what happens when workers die.
+- **Drawing was only tested on one graphics card,** an RTX 4070. Real phones and weaker laptops are still untested.
 
 ## Start it
 
-You need Python 3.12 or newer and Node 22 or newer. Run this once, in the project folder:
+You need Python 3.12 or newer and Node 22 or newer. Run this once, in the project folder.
+
+Windows:
 
 ```powershell
 py -m venv simulation\.venv
@@ -71,7 +94,16 @@ simulation\.venv\Scripts\python -m pip install -e "simulation[dev,rival,cluster]
 npm --prefix viewer install
 ```
 
-On macOS and Linux, use `python3 -m venv simulation/.venv` and `simulation/.venv/bin/python` instead.
+macOS and Linux:
+
+```bash
+python3 -m venv simulation/.venv
+simulation/.venv/bin/python -m pip install -e "simulation[dev,rival,cluster]"
+npm --prefix viewer install
+```
+
+The commands below are for Windows. On macOS and Linux, write `simulation/.venv/bin/python` instead of
+`simulation\.venv\Scripts\python`.
 
 Open the viewer and leave it running. Then open http://localhost:5173.
 
@@ -119,7 +151,7 @@ simulation\.venv\Scripts\python -m pip install torch --index-url https://downloa
 
 ## Many experiments on Kubernetes
 
-This needs Docker Desktop. The cluster runs in one container on this PC, and nobody else can reach it.
+This needs Docker Desktop. The cluster runs in one container on your PC, and nobody else can reach it.
 
 ```powershell
 python cluster\cluster.py start
